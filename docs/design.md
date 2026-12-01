@@ -1,0 +1,264 @@
+# ai-env-map 설계 문서
+
+이 문서는 설계의 단일 기준(single source of truth)이다. 이후 세션과 구현 worker는 이 문서를 먼저 읽는다. 각 결정 뒤의 "이유"는 설계 확정 시점에 기록된 근거만 적었다. 이유가 적혀 있지 않은 항목은 근거가 따로 기록되지 않은 것이다.
+
+## 1. 목적과 성격
+
+### 목적
+사용자의 로컬에 설치된 AI 도구(에이전트)의 구성 — skill, subagent, MCP, plugin, hook, 지침, 모델 — 과 도구 간 관계(오케스트레이터 → worker, 공유 skill/MCP/지침)를 카드·블록 보드로 시각화하는 대시보드.
+
+### 성격
+- 동료도 clone해 자기 환경에서 쓰는 범용 로컬 도구다. 1차 검증은 개발자 본인의 Mac이다.
+- v1은 macOS만 공식 지원한다. Linux 경로는 2차다.
+- 여러 사람의 환경을 수집하는 기능은 범위 밖이다. 이유: 외부 전송 금지 원칙.
+- 완전 읽기 전용이다. 설정을 쓰는 기능은 넣지 않는다. 이유: 쓰기 기능은 설정 형식 파손 위험과 백업 범위 증가를 부른다.
+- 갱신은 수동 새로고침이다(watch 없음). 이유: 감시 경로가 흩어져 있고 큰 캐시 디렉터리가 있어 watch는 비용 대비 이득이 적다.
+
+## 2. 구조
+
+TypeScript npm workspaces 모노레포. Node `>=22.12`.
+
+| 패키지 | 역할 |
+|---|---|
+| `@ai-env/schema` (`packages/schema`) | 정규화 모델 타입. scanner와 viewer가 공유한다. 이유: 서로의 구현에 의존하지 않게 하기 위해. |
+| `@ai-env/scanner` (`packages/scanner`) | 도구별 `Adapter`. 홈 경로를 인자로 받는다(테스트용). |
+| `@ai-env/viewer` (`packages/viewer`) | Vite + React + React Flow(`@xyflow/react`), 자동 배치는 elkjs. |
+
+패키지는 빌드 없이 TS 소스를 `exports`로 직접 소비한다.
+
+### 의존성 (확정)
+- typescript `~5.9.3`. 이유: 7.x는 메이저 전환판이라 보류.
+- @xyflow/react `~12.12.1`. 이유: 13은 출시 직후라 보류.
+- vite 8, vitest 5, react 19.3.
+- elkjs(자동 배치), tsx(CLI 실행).
+- jsonc-parser(JSONC), smol-toml(TOML), yaml(frontmatter 파싱).
+- frontmatter는 gray-matter를 쓰지 않는다. `---` 구분자 분리는 직접 구현한다.
+- 쓰지 않는다: glob 라이브러리, chokidar, express, `open` npm 패키지.
+
+### 구현 단계 (10단계)
+1 골격 + schema → 2 scanner 코어 → {3 Claude 코어, 4 Claude 플러그인, 5 opencode, 6 Codex, 7 Tier 2·3·공유·Orca, 9 뷰어 기본} 병렬 → 8 링커·경고·통합 픽스처 → 10 뷰어 상호작용.
+각 단계에서 의미 있는 지점마다 커밋한다.
+
+### Adapter 계약
+- `detect()`: 설치 여부를 돌려준다.
+- `scan(scope)`: 정규화 결과를 돌려준다.
+- 미설치는 "미설치"로, 파싱 실패는 "오류(경로·이유)"로 표시하고 다른 어댑터는 계속 진행한다.
+
+### viewer와 scanner 연결
+dev 서버는 Vite 미들웨어 또는 작은 엔드포인트로 scanner를 호출한다. 새로고침이 곧 재스캔이다.
+
+### 진입점
+- `npm run dev`: viewer dev 서버(`127.0.0.1`).
+- `npm run scan -- --project <path> --out output/scan.json`: 기본 출력은 stdout이다. `--out`을 주면 파일로 쓴다.
+- 정적 HTML 내보내기(`npm run export`)는 2차 범위다.
+- npm 패키지 배포는 하지 않는다. clone 후 실행한다.
+
+### 테스트
+- Vitest를 쓴다.
+- `fixtures/<tool>/`에 가짜 홈 디렉터리를 두고, 픽스처에는 가짜 키 이름만 넣는다. 테스트는 실제 홈을 읽지 않는다.
+- 비밀값 테스트: 비밀값 픽스처는 `SECRET_SENTINEL_` 접두 문자열과 `API_KEY="dummy"`를 쓴다. 두 센티널이 출력 전체에 없어야 통과한다.
+
+## 3. 지원 범위
+
+### Tier 1 (전체 어댑터)
+- **Claude Code**: `~/.claude/`의 settings.json, agents, skills, plugins(규칙은 5절). `~/.claude.json`의 mcpServers와 projects.*.mcpServers.
+- **opencode**: `~/.config/opencode/opencode.jsonc`. JSONC 파서(jsonc-parser)가 필요하다. mcp, instructions, provider, skills 링크, plugins를 읽는다.
+- **Codex CLI**: `~/.codex/config.toml`(TOML)의 mcp_servers, plugins, features. `agents/**/*.toml`(카테고리 폴더), `skills/`와 숨김 `.system/`, AGENTS.md. `~/.codex/hooks.json`은 hook 규칙(5절)을 그대로 적용해 포함한다.
+
+### 오케스트레이터: Orca
+설정 파일이 없어 흔적으로 추론한다.
+- `~/.orca/agent-hooks/*-hook.sh`
+- opencode의 `plugins/orca-*`
+- 에이전트 정의 본문의 호출문
+
+Orca 앱 데이터(IndexedDB)는 읽지 않는다.
+
+### Tier 2 (MCP·지침만)
+- Cursor: `~/.cursor/mcp.json`
+- Gemini/Antigravity: `~/.gemini/GEMINI.md`, `~/.gemini/settings.json`의 `mcpServers`(MCP 규칙 적용), `~/.gemini/antigravity/mcp_config.json`
+- VS Code: User/mcp.json. 최상위 키는 `servers`다(세부 형식은 구현 중 확인). 빈 파일은 "설정 없음"으로 표시하며 오류가 아니다.
+- Claude Desktop: claude_desktop_config.json
+
+### Tier 3
+- 홈 1단계 dot 디렉터리 중 `skills/`가 있는 것을 자동 탐색한다. 이유: 범용 도구에 맞음. Tier 1·2 도구 루트(`~/.claude`, `~/.codex`, `~/.cursor`, `~/.gemini`)와 공유 저장소 루트(`~/.agents`, `~/.ai`)는 제외한다.
+- 개별 skill 노드는 만들지 않고 개수만 센다.
+- 결과는 "감지됨 · skill N개"로 접힌 목록에 표시한다.
+
+### 공유 저장소 카드
+- `~/.agents/skills`: `.skill-lock.json`에 출처가 있다.
+- `~/.ai/`: 공용 AGENTS.md.
+- `~/.ai/skills`: 존재하면 공유 저장소로 취급한다. 없으면 표시하지 않는다.
+
+### 범위(scope)
+기본은 전역이다. 프로젝트 경로를 지정하면 전역과 프로젝트를 겹쳐 보여주고, 출처 배지를 붙인다: 전역 / 프로젝트 / 플러그인 / 공유 저장소 / 외부 경로.
+전역 보기에서는 다른 프로젝트 전용(local scope) 플러그인을 숨긴다.
+
+## 4. 정규화 모델
+
+### 노드
+`Tool`, `Orchestrator`, `SharedStore`, `Subagent`, `Skill`, `McpServer`, `Plugin`, `HookGroup`, `Instruction`, `ModelProvider`
+
+### 노드 ID 규칙
+- Tool: `tool:<toolId>`
+- Orchestrator: `orch:orca`
+- SharedStore: `store:<realPath>`
+- Skill: `skill:<realPath>`
+- Instruction: `instr:<realPath>`
+- McpServer: 선언 단계에서는 `mcpdecl:<tool>:<scope>:<via|->:<name>`로 만들고, 링커가 병합한 뒤 `mcp:fp:<fingerprint>`로 바꾼다. `<via|->`는 via 값 또는 `-`다.
+- Subagent: `agent:<tool>:<scope>:<via|->:<name>`
+- Plugin: `plugin:<tool>:<pluginKey>`
+- HookGroup: `hook:<tool>:<scope>:<via|->:<event>:<index>`
+- ModelProvider: `provider:<tool>:<providerId>`
+
+이유: 드래그 위치를 localStorage에 저장하므로 ID가 안정적이어야 한다.
+
+### 관계
+| 관계 | 의미 |
+|---|---|
+| `contains` | 카드 안의 블록 |
+| `providedBy` | 플러그인이 제공하는 skill/MCP |
+| `linksTo` | symlink 공유 |
+| `references` | 지침의 import/참조 |
+| `copiedFrom` | 복사본(정규화 후 해시·포함 비교, 5절) |
+| `hookedBy` | 오케스트레이터 hook |
+| `invokes` | 정의 본문의 호출문 |
+
+카드 간 선으로 그리는 관계는 `linksTo`, `references`, `copiedFrom`, `hookedBy`, `invokes`뿐이다. `contains`와 `providedBy`는 카드 안 구조로만 표현한다.
+
+## 5. 판정 규칙
+
+### MCP 동일성
+- 이름이 아니라 실행 지문(fingerprint)으로 판정한다.
+  - local: `command` + `args`를 정규화한 값. 지문은 정제 전 값으로 계산한다.
+  - remote: `url`
+- 지문이 같으면 공유 MCP로 묶는다.
+- 이름이 같은데 지문이 다르면 "이름 충돌" 경고를 표시한다.
+- 지문은 sha256 앞 16자만 저장한다.
+- 표시용 args는 정제한다. 다음은 `<redacted>`로 바꾼다.
+  - 민감 플래그의 값(예: `--token x`, `--api-key=x`)
+  - `sk-`, `ghp_`, `xox`, `AIza`, `eyJ` 접두 값
+  - 32자 이상 고엔트로피 문자열
+- 도구별 MCP 형식이 서로 다르다. 어댑터가 각 형식을 읽어 같은 지문으로 정규화해야 한다.
+  - Claude: command 문자열 + args + env
+  - opencode: command 배열 + environment + type(local|remote)
+  - Codex: TOML
+  - Cursor/Antigravity: mcpServers
+  - Gemini `settings.json`: mcpServers
+
+### skill
+- `realpath`로 중복을 제거한다.
+- 같은 이름이지만 실체가 다르면 모두 표시하고 "중복" 경고를 붙인다.
+- 실제 우선순위(어느 쪽이 이기는지)는 도구별 규칙을 확인하지 못했으므로 v1에서는 계산하지 않는다.
+
+### 지침 복사본
+- 비교 전에 정규화한다: 줄바꿈을 통일하고, 앞뒤 공백을 제거하고, 연속 빈 줄을 축약한다.
+- 판정:
+  - 정규화 해시가 같으면 "일치".
+  - 해시는 다르지만 복사본이 원본의 정규화 본문을 포함하면 "포함". 경고는 아니다.
+  - 그 외는 "불일치" 경고.
+- 비교 쌍은 고정 후보로 둔다: Codex `AGENTS.md`, Gemini `GEMINI.md` ↔ `~/.ai/AGENTS.md`. 관계 신뢰도는 추정(inferred)이다.
+- 이유: 실환경의 세 파일(`~/.ai/AGENTS.md`, `~/.codex/AGENTS.md`, `~/.gemini/GEMINI.md`) 해시가 모두 달라, 단순 해시 비교는 항상 경고가 된다.
+
+### Orca 관계
+오탐 가능성이 있어 확신 수준을 세 단계로 나눈다.
+- **확정**(실선): 도구 설정이 hook/plugin을 실제로 참조한다.
+- **가능**(점선): hook 스크립트만 존재한다.
+- **호출 추정**(점선): `--agent <이름>`, `opencode run` 등 본문 패턴으로 추정한다. 근거 파일과 줄 번호를 표시한다. 오탐 가능성 때문에 "추정"이라고 부른다.
+
+### 플러그인
+- 설치 목록은 `~/.claude/plugins/installed_plugins.json`이다. 형식은 `{version: 2, plugins: {"name@market": [{scope, projectPath?, installPath, version, ...}]}}`다.
+- 활성 버전은 `installPath`가 가리키는 항목이다. 이유: 캐시에 이전 버전이 남아 있다.
+- 캐시의 나머지 버전은 "캐시 잔존"으로 개수만 표시한다.
+- 활성 여부는 이 파일로 판정하지 않는다. 이유: installed_plugins.json에는 활성 필드가 없다. 대신 `settings.json`의 `enabledPlugins["name@market"]`을 전역 → 프로젝트 → `settings.local.json` 순으로 덮어써 판정한다. 어느 파일에도 없으면 "미지정"이다.
+- 같은 키에 user/local 항목이 함께 있으면 각각 표시한다.
+- Claude 플러그인의 `commands/`는 개수만 센다.
+- Codex 플러그인 cache 매니페스트(`.codex-plugin/plugin.json`)는 description·version만 읽는다.
+
+### hook
+- 이벤트, matcher, 관리 주체만 저장한다. 적용 대상은 Claude Code 설정과 Codex `hooks.json`이다.
+- 관리 주체는 마커로 판별한다: `KMUX_MANAGED_*`, `USAGE_BAR_MANAGED_*`, `ORCA_AGENT_HOOK_*`. 마커가 없으면 "사용자".
+- 명령 원문은 저장하지 않는다. 이유: 수 KB 셸 코드이고 경로·포트를 포함한다.
+
+## 6. 보안·프라이버시
+
+- **어댑터별 화이트리스트**: 읽을 파일과 키를 명시한다. 목록에 없는 파일·키는 읽지 않는다. 예: `~/.claude.json`은 `mcpServers`, `projects.*.mcpServers`, `projects`의 키 이름만 읽는다. `userID`와 캐시 키는 무시한다. 화이트리스트가 1차 방어다.
+- **`~/.claude.json` 투영**: 파싱 직후 화이트리스트로 투영하고 원본 참조를 버린다. 이유: 프로젝트 항목에 세션 첫 프롬프트 등 민감 키가 섞여 있다. 크기 상한은 기본 2MB이고, `~/.claude.json`만 50MB다.
+- **파서 오류**: JSON.parse, smol-toml, yaml의 오류 메시지에는 원문 조각이 들어갈 수 있다. 그래서 오류는 `{code:'PARSE', line?, column?}`만 남기고, 원 메시지는 버리며 로그에도 남기지 않는다.
+- **비밀값은 스캔 단계에서 버린다.** 키 이름과 "값 존재 여부"만 남긴다.
+- **절대 열지 않는 파일** (거부 목록, 2차 방어):
+  - 파일 이름(basename) 기준: `history*`, `auth.json`, `*oauth*`, `*key*.sh`, `*token*.json`, `*creds*`, `*credentials*`, `*accounts*.json`, `*.pem`, `installation_id`, `.env`, `*.sqlite`, `*.sqlite-wal`, `*.sqlite-shm`.
+  - 디렉터리 세그먼트 기준: `sessions`만. 이유: 이름에 key/oauth가 든 skill 폴더가 막히지 않게 하기 위해서다.
+  - 경로 패턴: `projects/*.jsonl` 등 로그.
+- **무시하는 파일**: 백업(`*.bak*`, `*.backup.*`)과 대체 프로파일.
+- **본문 비저장**: 지침·skill 본문은 저장하지 않는다. 설명은 frontmatter의 `description`만 쓴다. 본문은 UI의 "파일 열기" 버튼으로 대신한다.
+- **파일 열기**:
+  - 파일은 `open -t`(텍스트 편집기)로, 디렉터리는 `open -R`(Finder 표시)로 연다.
+  - `execFile`에 인자 배열만 넘긴다. 셸 문자열은 쓰지 않는다.
+  - 허용 경로는 직전 스캔 결과에 등장한 경로로 한정한다.
+  - 이유: 기본 `open`은 `.sh`를 터미널에서 실행할 수 있다.
+- **홈 경로는 `~`로 치환**한다.
+- **`output/`은 gitignore** 대상이다. 이유: 경로와 도구 목록 자체가 개인 환경 정보다.
+- **dev 서버**: `127.0.0.1`에만 바인딩하고, Host·Origin 헤더를 검사한다. 이유: DNS rebinding·CSRF 방지. 스캔은 GET, 파일 열기는 POST+JSON만 받는다.
+
+## 7. UI
+
+### 배치
+- 상단: 오케스트레이터 영역
+- 가운데: Tier 1 카드를 가로로 배치
+- 하단: 공유 저장소와 공유 MCP
+- 오른쪽: 접이식 Tier 2·3
+- elkjs로 자동 배치하고 드래그를 허용한다. 위치는 localStorage에 저장하며, 저장에 실패해도 자동 배치로 동작해야 한다.
+
+### 카드
+- 기본은 접힌 상태이고, 섹션별 개수 배지를 보여준다. 예: Skills 23 · Agents 10 · MCP 3 · Plugins 10 · Hooks 16.
+- 펼치면 카테고리 폴더 또는 출처별로 그룹을 나눈다.
+
+### 엣지
+- 도구 단위로 묶은 엣지 하나에 개수 라벨을 붙인다.
+- 항목별 상세는 상세 패널에서 본다. 이유: 항목별 handle은 구현·레이아웃 비용이 크다.
+
+### 상세 패널
+이름, 설명, 출처 배지, 경로(`~`), 링크 원본, 이 항목을 쓰는 다른 도구, 추정 근거.
+
+### 검색과 토글
+- 검색: 일치 항목을 강조하고 해당 카드를 자동으로 펼친다.
+- 토글: 노드 타입, 관계(확정만 / 추정 포함), 공유 항목만, 경고만.
+
+### 경고 5종
+1. 끊어진 symlink
+2. MCP 이름 충돌
+3. 지침 복사본 불일치
+4. skill 이름 중복
+5. 어댑터 파싱 실패
+
+상단에 요약 배지로 표시하고, 클릭하면 해당 위치로 이동한다.
+
+### 프로젝트 선택
+- 경로를 직접 입력하거나 최근 목록에서 고른다. 기본값은 "전역만"이다.
+- 최근 목록의 출처: `~/.claude.json`의 projects 키 이름, Codex의 trust_level 경로. 경로만 읽는다.
+
+### 기타
+- UI 문구는 한국어로 쓰고, 도구명과 키는 원문 그대로 둔다.
+- 라이트/다크는 시스템 설정을 따른다.
+
+## 8. 미확정·후속
+
+### 후속 (v1 범위 밖)
+- skill 실제 우선순위 계산: v1 범위 밖.
+- 정적 HTML 내보내기(`npm run export`): 2차.
+- Linux 경로 지원: 2차.
+- 여러 사람 환경 수집: 범위 밖.
+
+### 구현 중 확인할 것
+- I1. opencode `opencode.json`과 `.jsonc`가 함께 있을 때의 우선순위, 프로젝트 `.opencode/` 처리.
+- I2. Codex의 프로젝트 단위 config.
+- I3. Claude `@import`의 최대 깊이와 상대 경로 기준.
+- I4. 프로젝트 `.mcp.json`의 활성 판정(`enabledMcpjsonServers` 등). 불확실하면 "미지정"으로 둔다.
+- I5. plugin.json의 `skills`/`agents`/`hooks`/`mcpServers` 필드가 배열이거나 객체일 때의 의미.
+- I6. Vite 8 미들웨어와 Vite 내장 host 검사의 순서.
+- I7. Vitest 5 설정 API, xyflow 12와 React 19.3 조합.
+- I8. 파서 오류에 원문 조각이 빠지는 결정(6절)이 실제 파서 출력에서 지켜지는지 테스트로 고정.
+- I9. `~/.claude/skills/synced/`의 의미. v1은 미해석 디렉터리로 두고 개수만 센다.
+- I10. Codex와 Orca의 실제 연결 위치(현재 추정).
+- I11. `CLAUDE_CONFIG_DIR`은 미지원이며 README에 명시한다.
+- I12. `~/.agents/.orca-skill-digests`를 "가능(possible)" 근거로 쓸지.
