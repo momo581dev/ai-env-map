@@ -240,24 +240,6 @@ exports[`결합 통합(combined) > 결과 스냅샷(tmp 경로는 ~로 치환돼
   ],
   "errors": [
     {
-      "adapter": "claude-code",
-      "code": "ENOENT",
-      "path": "~/.claude/plugins/cache/m/p/1.0.0/skills",
-      "reason": "skills 디렉터리를 읽지 못했습니다 (파일이나 디렉터리가 없음)",
-    },
-    {
-      "adapter": "claude-code",
-      "code": "ENOENT",
-      "path": "~/.claude/plugins/cache/m/p/1.0.0/skills",
-      "reason": "skills 디렉터리를 읽지 못했습니다 (파일이나 디렉터리가 없음)",
-    },
-    {
-      "adapter": "codex",
-      "code": "ENOENT",
-      "path": "~/.codex/skills",
-      "reason": "skills 디렉터리를 읽지 못했습니다 (파일이나 디렉터리가 없음)",
-    },
-    {
       "adapter": "gemini",
       "code": "PARSE",
       "column": 2,
@@ -865,19 +847,12 @@ exports[`결합 통합(combined) > 결과 스냅샷(tmp 경로는 ~로 치환돼
         "plugins": 2,
         "skills": 1,
       },
-      "errors": [
-        {
-          "adapter": "claude-code",
-          "code": "ENOENT",
-          "path": "~/.claude/plugins/cache/m/p/1.0.0/skills",
-          "reason": "skills 디렉터리를 읽지 못했습니다 (파일이나 디렉터리가 없음)",
-        },
-      ],
+      "errors": [],
       "id": "tool:claude-code",
       "kind": "tool",
       "name": "Claude Code",
       "occurrences": [],
-      "partial": true,
+      "partial": false,
       "roots": [
         "~/.claude",
         "~/.claude.json",
@@ -906,14 +881,7 @@ exports[`결합 통합(combined) > 결과 스냅샷(tmp 경로는 ~로 치환돼
         "instructions": 1,
       },
       "defaultModel": "gpt-5.1-codex",
-      "errors": [
-        {
-          "adapter": "codex",
-          "code": "ENOENT",
-          "path": "~/.codex/skills",
-          "reason": "skills 디렉터리를 읽지 못했습니다 (파일이나 디렉터리가 없음)",
-        },
-      ],
+      "errors": [],
       "id": "tool:codex",
       "kind": "tool",
       "name": "Codex CLI",
@@ -933,7 +901,7 @@ exports[`결합 통합(combined) > 결과 스냅샷(tmp 경로는 ~로 치환돼
           "tool": "codex",
         },
       ],
-      "partial": true,
+      "partial": false,
       "roots": [
         "~/.codex",
       ],

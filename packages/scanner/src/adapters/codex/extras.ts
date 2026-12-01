@@ -5,7 +5,7 @@
  * - skills: `~/.codex/skills`(includeHidden) + `.system/` 하위 재스캔(결과는
  *   hidden true 강제). `.system` 자체는 SKILL.md가 없어 노드가 없다.
  * - plugins: `[plugins."<name>@<market>"]`. 활성 버전은 캐시 버전 디렉터리 중
- *   사전순 마지막이며 plugin.json이 있으면 description·version만 담는다.
+ *   semver 최고 버전이며 plugin.json이 있으면 description·version만 담는다.
  * - AGENTS.md: readInstruction(role 'agents-md') 위임.
  */
 import { join } from 'node:path';
@@ -18,6 +18,7 @@ import { readInstruction } from '../../core/instructions';
 import { toDisplay } from '../../core/paths';
 import { parseJsonc } from '../../core/parsers';
 import { scanSkillsDir } from '../../core/skills';
+import { compareVersions } from '../../core/semver';
 import { tomlHeaderLine, type CodexConfig } from './config';
 
 const ADAPTER_ID = 'codex' as const;
@@ -55,10 +56,12 @@ export async function scanCodexSkills(
   for (const n of sys.nodes) emitter.addNode(n.kind === 'skill' ? { ...n, hidden: true } : n);
   for (const e of sys.edges) emitter.addEdge(e);
   for (const w of sys.warnings) emitter.warn(w);
+  // `.system` 재스캔의 오류도 결과에 합친다(ENOENT는 scanSkillsDir에서 이미 무시됨).
+  for (const e of sys.errors) emitter.error(e);
   return count + sys.nodes.filter((n) => n.kind === 'skill').length;
 }
 
-/** `[plugins."<key>"]` → PluginNode. 활성 버전은 사전순 마지막 버전 디렉터리다. */
+/** `[plugins."<key>"]` → PluginNode. 활성 버전은 semver 최고 버전 디렉터리다. */
 export async function scanCodexPlugins(
   ctx: ScanContext, emitter: Emitter, cfg: CodexConfig, scope: ScopeKind, badge: OriginBadge,
 ): Promise<number> {
@@ -74,10 +77,10 @@ export async function scanCodexPlugins(
     const market = at > 0 ? key.slice(at + 1) : undefined;
     const enabled = typeof decl['enabled'] === 'boolean' ? decl['enabled'] : undefined;
 
-    // 활성 버전: cache/<market>/<name>/ 아래 사전순 마지막 버전 디렉터리의 plugin.json.
+    // 활성 버전: cache/<market>/<name>/ 아래 semver 최고 버전 디렉터리의 plugin.json.
     const cacheDir = market !== undefined ? join(ctx.home, '.codex', 'plugins', 'cache', market, name) : undefined;
     const dirRes = cacheDir !== undefined ? await ctx.fs.readDir(cacheDir) : undefined;
-    const versions = dirRes?.ok ? dirRes.value.filter((e) => e.isDirectory).map((e) => e.name).sort() : [];
+    const versions = dirRes?.ok ? dirRes.value.filter((e) => e.isDirectory).map((e) => e.name).sort((a, b) => compareVersions(a, b)) : [];
     const active = versions.at(-1);
     let description: string | undefined;
     let version: string | undefined;

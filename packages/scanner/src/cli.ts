@@ -1,11 +1,13 @@
 /**
  * 스캔 CLI. `npm run scan`이 이 파일을 tsx로 실행한다.
  *
- * - `--project <path>`: 프로젝트 범위(경로 존재 검증, 없으면 종료 코드 2).
+ * - `--project <path>`: 프로젝트 범위(디렉터리 검증. 없거나 디렉터리가
+ *   아니면 종료 코드 2).
  * - `--out <file>`: 결과를 파일로 저장(상위 디렉터리 자동 생성).
  * - `--home <path>`: 숨김 옵션. 테스트용 홈 대체(기본 os.homedir()).
  * - `--help`: 도움말.
- * - 알 수 없는 인자·값 누락·존재하지 않는 --project는 stderr + 종료 코드 2.
+ * - 알 수 없는 인자·값 누락·존재하지 않는 --project·파일인 --project는
+ *   stderr + 종료 코드 2.
  * - 어댑터 오류가 있어도 종료 코드 0. 예기치 못한 예외는 `스캔 실패`
  *   한 줄만 남기고 종료 코드 1(메시지 원문 출력 금지).
  */
@@ -73,7 +75,11 @@ async function main(): Promise<number> {
   if (args.project !== undefined) {
     project = resolve(args.project);
     try {
-      await stat(project);
+      const st = await stat(project);
+      if (!st.isDirectory()) {
+        process.stderr.write(`오류: --project 경로가 디렉터리가 아닙니다: ${args.project}\n`);
+        return 2;
+      }
     } catch {
       process.stderr.write(`오류: 프로젝트 경로가 존재하지 않습니다: ${args.project}\n`);
       return 2;

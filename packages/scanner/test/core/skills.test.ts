@@ -169,15 +169,4 @@ describe('scanSkillsDir (symlink 엔트리)', () => {
   });
 });
 
-describe('scanSkillsDir (디렉터리 오류)', () => {
-  it('없는 디렉터리는 ScanError를 내놓고 노드 없이 끝난다', async () => {
-    const out = await scanSkillsDir(ctx, join(fixtureRoot, 'no-such-dir'), owner);
-    expect(out.nodes).toHaveLength(0);
-    expect(out.warnings).toHaveLength(0);
-    expect(out.errors).toHaveLength(1);
-    expect(out.errors[0]?.adapter).toBe('claude-code');
-    expect(out.errors[0]?.code).toBe('ENOENT');
-    expect(out.errors[0]?.path).toBe('~/no-such-dir');
-    expect(out.errors[0]?.reason.length).toBeGreaterThan(0);
-  });
-});
+// 디렉터리 부재(ENOENT)·EACCES 처리는 skills-review3.test.ts(리뷰 M2)가 검증한다.
