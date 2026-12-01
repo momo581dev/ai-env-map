@@ -189,8 +189,8 @@ async function runDynamic(d: DynamicAdapter, ctx: ScanContext, opts: RunOpts): P
 
 /**
  * 공유 저장소 스캐너를 실행한다. 공유 저장소는 전역 자산이므로 global
- * 범위로만 돌린다. 도구가 아니므로 오류는 pseudo ID(`tier3:shared`)로
- * 남긴다(7단계에서 귀속 규칙 재검토).
+ * 범위로만 돌린다. 도구가 아니므로 ToolNode 없이 오류만 pseudo ID
+ * (`shared`)로 귀속한다(7b단계: ToolId 'shared' 추가).
  */
 async function runShared(
   scan: (ctx: ScanContext, scope: ScanScope) => Promise<AdapterOutput>,
@@ -200,7 +200,7 @@ async function runShared(
   try {
     return await withTimeout(scan(ctx, { kind: 'global' }), opts.timeoutMs);
   } catch (e) {
-    const err = adapterError('tier3:shared', isTimeout(e));
+    const err = adapterError('shared', isTimeout(e));
     return { ...emptyOutput(), errors: [err] };
   }
 }

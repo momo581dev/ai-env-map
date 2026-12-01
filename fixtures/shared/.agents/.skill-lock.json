@@ -1,0 +1,15 @@
+{
+  "version": 3,
+  "skills": {
+    "grill-me": {
+      "source": "github",
+      "sourceType": "github",
+      "sourceUrl": "https://u:SECRET_SENTINEL_URL@github.example.invalid/x?t=SECRET_SENTINEL_Q",
+      "skillFolderHash": "SECRET_SENTINEL_HASH",
+      "installedAt": "2025-12-01",
+      "updatedAt": "2026-01-01"
+    }
+  },
+  "dismissed": ["SECRET_SENTINEL_DISMISS"],
+  "lastSelectedAgents": ["claude"]
+}

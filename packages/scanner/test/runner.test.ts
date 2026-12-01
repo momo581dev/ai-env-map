@@ -161,7 +161,8 @@ describe('runScan', () => {
     expect(timeoutTool.errors[0]?.reason).toBe('어댑터 실행 시간이 초과되었습니다');
     expect(timeoutTool.roots).toEqual(['~/.codex']);
 
-    expect(result.errors.map((e) => e.code).sort()).toEqual(['TIMEOUT', 'UNKNOWN']);
+    // fakeFs는 readDir를 항상 거부하므로 tier3 detectAll 실패가 tier3:unknown으로 한 개 더 남는다.
+    expect(result.errors.map((e) => e.code).sort()).toEqual(['TIMEOUT', 'UNKNOWN', 'UNKNOWN']);
     expect(result.stats).toEqual({
       tools: { installed: 1, notInstalled: 0, error: 2 },
       nodes: 4,

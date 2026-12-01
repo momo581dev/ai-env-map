@@ -19,7 +19,10 @@ export const SCHEMA_VERSION = 1 as const;
  */
 export type DisplayPath = string;
 
-/** 도구 식별자. Tier 3 자동 탐색 도구는 `tier3:<디렉터리 이름>` 형태를 쓴다. */
+/**
+ * 도구 식별자. Tier 3 자동 탐색 도구는 `tier3:<디렉터리 이름>` 형태를 쓴다.
+ * `shared`는 공유 저장소 스캐너 귀속용 — ToolNode는 만들지 않는다.
+ */
 export type ToolId =
   | 'claude-code'
   | 'opencode'
@@ -30,6 +33,7 @@ export type ToolId =
   | 'antigravity'
   | 'vscode'
   | 'claude-desktop'
+  | 'shared'
   | `tier3:${string}`;
 
 /** 지원 등급(design.md 3절). 1=전체 어댑터, 2=MCP·지침만, 3=skill 개수만. */
