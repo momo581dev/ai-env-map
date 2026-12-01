@@ -8,7 +8,8 @@
   },
   "scripts": {
     "typecheck": "tsc --noEmit -p packages/schema && tsc --noEmit -p packages/scanner",
-    "test": "vitest run"
+    "test": "vitest run",
+    "scan": "tsx packages/scanner/src/cli.ts"
   },
   "devDependencies": {
     "typescript": "~5.9.3",
