@@ -241,7 +241,7 @@ export async function runScan(o: ScanOptions): Promise<ScanResult> {
     }
   }
 
-  const linked = link(outputs, ctx);
+  const linked = await link(outputs, ctx);
   const scope = opts.projectPath !== undefined
     ? { kind: 'project' as const, path: toDisplay(opts.projectPath, ctx) }
     : { kind: 'global' as const };

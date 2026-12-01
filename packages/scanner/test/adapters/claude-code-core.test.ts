@@ -283,22 +283,25 @@ describe('claudeCodeAdapter 프로젝트 스캔', () => {
     expect(localHook?.id).toBe('hook:claude-code:project:-:UserPromptSubmit:0');
     expect(localHook?.occurrences[0]?.badge).toBe('project-local');
 
-    // .mcp.json 서버: enabledMcpjsonServers에 있으면 true, 없으면 undefined
-    const projMcp = result.nodes.find((n) => n.id === 'mcpdecl:claude-code:project:-:proj-mcp') as
-      McpServerNode | undefined;
+    // .mcp.json 서버: 링커 병합 후 선언(mcpdecl:*) 노드는 지문(mcp:fp:*) 노드로 합쳐진다.
+    // enabled·badge 기대값은 유지한다. 이 픽스처의 세 서버는 지문이 모두 고유해(단일 occurrence)
+    // 병합 enabled 규칙(하나라도 true면 true)과 어긋나는 단언이 없다.
+    const mergedMcp = (name: string): McpServerNode | undefined =>
+      result.nodes.find(
+        (n): n is McpServerNode =>
+          n.kind === 'mcp-server' && n.id.startsWith('mcp:fp:') && (n.name === name || n.aliases.includes(name)),
+      );
+    const projMcp = mergedMcp('proj-mcp');
     expect(projMcp).toBeDefined();
     expect(projMcp?.enabled).toBe(true);
     expect(projMcp?.occurrences[0]?.badge).toBe('project');
     expect(projMcp?.occurrences[0]?.evidence[0]?.keyPath).toBe('mcpServers.proj-mcp');
     expect(typeof projMcp?.occurrences[0]?.evidence[0]?.line).toBe('number');
-    const otherMcp = result.nodes.find((n) => n.id === 'mcpdecl:claude-code:project:-:other-mcp') as
-      McpServerNode | undefined;
+    const otherMcp = mergedMcp('other-mcp');
     expect(otherMcp?.enabled).toBeUndefined();
 
     // ~/.claude.json projects 항목의 mcpServers: badge project-local
-    const localOnly = result.nodes.find(
-      (n) => n.id === 'mcpdecl:claude-code:project:-:local-only',
-    ) as McpServerNode | undefined;
+    const localOnly = mergedMcp('local-only');
     expect(localOnly).toBeDefined();
     expect(localOnly?.occurrences[0]?.badge).toBe('project-local');
     expect(localOnly?.occurrences[0]?.evidence[0]?.keyPath).toBe(

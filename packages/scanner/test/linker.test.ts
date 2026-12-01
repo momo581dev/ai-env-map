@@ -69,7 +69,7 @@ function makeEdge(kind: Edge['kind'], from: string, to: string): Edge {
 }
 
 describe('link', () => {
-  it('같은 id 노드는 occurrences를 합치고 중복 occurrence는 제거한다', () => {
+  it('같은 id 노드는 occurrences를 합치고 중복 occurrence는 제거한다', async () => {
     const outA: AdapterOutput = {
       nodes: [makeSkill('~/skills/demo', [occ('claude-code')])],
       edges: [],
@@ -83,7 +83,7 @@ describe('link', () => {
       errors: [],
     };
 
-    const linked = link([outA, outB], ctx);
+    const linked = await link([outA, outB], ctx);
 
     expect(linked.nodes).toHaveLength(1);
     const node = linked.nodes[0] as SkillNode;
@@ -91,7 +91,7 @@ describe('link', () => {
     expect(node.occurrences.map((o) => o.tool)).toEqual(['claude-code', 'codex']);
   });
 
-  it('from 또는 to가 없는 엣지는 제거한다', () => {
+  it('from 또는 to가 없는 엣지는 제거한다', async () => {
     const out: AdapterOutput = {
       nodes: [makeTool('claude-code'), makeSkill('~/skills/demo', [occ('claude-code')])],
       edges: [
@@ -102,14 +102,14 @@ describe('link', () => {
       errors: [],
     };
 
-    const linked = link([out], ctx);
+    const linked = await link([out], ctx);
 
     expect(linked.edges.map((e) => e.id)).toEqual([
       edgeId('references', 'tool:claude-code', 'skill:~/skills/demo'),
     ]);
   });
 
-  it('같은 id 엣지는 evidence를 합친다', () => {
+  it('같은 id 엣지는 evidence를 합친다', async () => {
     const edgeIdValue = edgeId('linksTo', 'tool:claude-code', 'skill:~/skills/demo');
     const outA: AdapterOutput = {
       nodes: [makeTool('claude-code'), makeSkill('~/skills/demo', [occ('claude-code')])],
@@ -134,14 +134,14 @@ describe('link', () => {
       errors: [],
     };
 
-    const linked = link([outA, outB], ctx);
+    const linked = await link([outA, outB], ctx);
 
     expect(linked.edges).toHaveLength(1);
     expect(linked.edges[0]?.id).toBe(edgeIdValue);
     expect(linked.edges[0]?.evidence.map((e) => e.file)).toEqual(['~/.claude/skills/demo', '~/.codex/skills/demo']);
   });
 
-  it('경고의 nodeIds를 각 노드 warningIds에 연결하고 중복은 제거한다', () => {
+  it('경고의 nodeIds를 각 노드 warningIds에 연결하고 중복은 제거한다', async () => {
     // 링커는 emitter 기준을 재사용하므로 경고 id는 내용에서 재계산된다.
     const warning: Warning = {
       id: 'skill-duplicate:abc123',
@@ -162,7 +162,7 @@ describe('link', () => {
       errors: [],
     };
 
-    const linked = link([out], ctx);
+    const linked = await link([out], ctx);
 
     const nodeA = linked.nodes.find((n) => n.id === 'skill:~/skills/a');
     const nodeB = linked.nodes.find((n) => n.id === 'skill:~/skills/b');
@@ -172,7 +172,7 @@ describe('link', () => {
     expect(linked.warnings[0]?.id).toBe(expectedId);
   });
 
-  it('nodes·edges·warnings·errors를 id(errors는 adapter+path+code) 사전순으로 정렬해 결정성을 확보한다', () => {
+  it('nodes·edges·warnings·errors를 id(errors는 adapter+path+code) 사전순으로 정렬해 결정성을 확보한다', async () => {
     const out1: AdapterOutput = {
       nodes: [makeTool('codex'), makeTool('opencode')],
       edges: [],
@@ -186,15 +186,15 @@ describe('link', () => {
       errors: [],
     };
 
-    expect(link([out1, out2], ctx)).toEqual(link([out2, out1], ctx));
-    expect(link([out1, out2], ctx).nodes.map((n) => n.id)).toEqual([
+    expect(await link([out1, out2], ctx)).toEqual(await link([out2, out1], ctx));
+    expect((await link([out1, out2], ctx)).nodes.map((n) => n.id)).toEqual([
       'tool:claude-code',
       'tool:codex',
       'tool:opencode',
     ]);
   });
 
-  it('errors는 adapter+path+code 기준으로 정렬한다', () => {
+  it('errors는 adapter+path+code 기준으로 정렬한다', async () => {
     const errors: ScanError[] = [
       { adapter: 'codex', reason: '파일이 없음', code: 'ENOENT' },
       { adapter: 'claude-code', path: '~/b.json', reason: '파싱 실패', code: 'PARSE' },
@@ -202,7 +202,7 @@ describe('link', () => {
     ];
     const out: AdapterOutput = { nodes: [], edges: [], warnings: [], errors };
 
-    const linked = link([out], ctx);
+    const linked = await link([out], ctx);
 
     expect(linked.errors.map((e) => `${e.adapter}|${e.path ?? ''}|${e.code}`)).toEqual([
       'claude-code|~/a.json|PARSE',
