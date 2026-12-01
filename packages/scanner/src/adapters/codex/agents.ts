@@ -12,7 +12,7 @@ import type { OriginBadge, ScopeKind, ToolId } from '@ai-env/schema';
 import type { ScanContext } from '../../context';
 import type { Emitter } from '../../core/emitter';
 import { toScanErrorCode } from '../../core/errors';
-import { agentNodeId, toolNodeId } from '../../core/ids';
+import { agentNodeId, orchNodeId, toolNodeId } from '../../core/ids';
 import { toDisplay } from '../../core/paths';
 import { parseToml } from '../../core/parsers';
 import { buildCodexMcp } from './mcp';
@@ -40,14 +40,14 @@ function lineAt(text: string, offset: number): number {
   return line;
 }
 
-/** 본문 호출 패턴 → invokes inferred 엣지. 본문은 어디에도 저장하지 않는다. */
+/** 본문 호출 패턴 → invokes inferred 엣지. orca는 orch:orca로 연결한다(리뷰 M5). */
 function addInvokes(emitter: Emitter, nodeId: string, display: string, text: string): void {
   const emitted = new Set<string>();
   for (const m of text.matchAll(/--agent\s+([A-Za-z0-9_-]+)/gu)) {
     const target = m[1] ?? '';
     if (!INVOKE_TARGETS.has(target) || emitted.has(target)) continue;
     emitted.add(target);
-    emitter.addEdge({ kind: 'invokes', from: nodeId, to: `tool:${target}`, confidence: 'inferred', evidence: [{ file: display, line: lineAt(text, m.index ?? 0) }] });
+    emitter.addEdge({ kind: 'invokes', from: nodeId, to: target === 'orca' ? orchNodeId() : `tool:${target}`, confidence: 'inferred', evidence: [{ file: display, line: lineAt(text, m.index ?? 0) }] });
   }
   for (const m of text.matchAll(/opencode\s+run/g)) {
     if (emitted.has('opencode')) break;

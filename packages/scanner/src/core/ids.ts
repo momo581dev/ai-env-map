@@ -46,9 +46,13 @@ export function agentNodeId(tool: ToolId, scope: ScopeKind, via: string | undefi
   return `agent:${tool}:${scope}:${via ?? '-'}:${name}`;
 }
 
-/** 플러그인 블록 ID. */
-export function pluginNodeId(tool: ToolId, pluginKey: string): string {
-  return `plugin:${tool}:${pluginKey}`;
+/**
+ * 플러그인 블록 ID. installScope(user·project·local)가 id에 들어가므로
+ * 같은 키의 user 항목과 local 항목이 별도 노드가 된다(리뷰 M6).
+ * installScope를 모르면 `-`가 들어간다.
+ */
+export function pluginNodeId(tool: ToolId, installScope: string | undefined, pluginKey: string): string {
+  return `plugin:${tool}:${installScope ?? '-'}:${pluginKey}`;
 }
 
 /** hook 그룹 블록 ID. index는 같은 이벤트 안에서 0부터 매긴다. */

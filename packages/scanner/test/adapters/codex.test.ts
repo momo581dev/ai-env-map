@@ -73,13 +73,13 @@ describe('codex 전역 스코프', () => {
 
   it('plugins: p1 활성 버전·p2 미활성·marketplace source git', async () => {
     const out = await globalScan(await makeCodexHome());
-    const p1 = out.nodes.find((n): n is PluginNode => n.id === 'plugin:codex:p1@mk');
+    const p1 = out.nodes.find((n): n is PluginNode => n.id === 'plugin:codex:-:p1@mk');
     expect(p1?.enabled).toBe(true);
     expect(p1?.version).toBe('1.0.0');
     expect(p1?.manifest.location).toBe('.codex-plugin');
     expect(p1?.otherCachedVersions).toEqual(['0.9.0']);
     expect(p1?.marketplaceSource?.source).toBe('git');
-    const p2 = out.nodes.find((n): n is PluginNode => n.id === 'plugin:codex:p2@mk');
+    const p2 = out.nodes.find((n): n is PluginNode => n.id === 'plugin:codex:-:p2@mk');
     expect(p2?.enabled).toBe(false);
     expect(p2?.manifest.location).toBe('none');
   });

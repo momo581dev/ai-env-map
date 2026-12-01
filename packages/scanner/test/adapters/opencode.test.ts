@@ -114,9 +114,9 @@ describe('opencode 전역 스코프', () => {
     const out = await opencodeAdapter.scan(makeOpenCodeCtx(home), { kind: 'global' });
     const plugins = out.nodes.filter((n) => n.kind === 'plugin');
     expect(plugins).toHaveLength(2);
-    const orca = plugins.find((n) => n.id === 'plugin:opencode:orca-opencode-status.js');
+    const orca = plugins.find((n) => n.id === 'plugin:opencode:-:orca-opencode-status.js');
     expect((orca as { enabled?: unknown } | undefined)?.enabled).toBe(true);
-    const other = plugins.find((n) => n.id === 'plugin:opencode:other-plugin');
+    const other = plugins.find((n) => n.id === 'plugin:opencode:-:other-plugin');
     expect((other as { enabled?: unknown } | undefined)?.enabled).toBe('unknown');
     const hooked = out.edges.find((e) => e.kind === 'hookedBy' && e.from === TOOL_ID && e.to === 'orch:orca');
     expect(hooked).toBeDefined();

@@ -96,7 +96,7 @@ export async function scanCodexPlugins(
     const line = tomlHeaderLine(cfg.text, `[plugins."${key}"]`);
     const evidence = { file: cfg.display, keyPath: `plugins.${key}`, ...(line !== undefined ? { line } : {}) };
     const node: PluginNode = {
-      id: pluginNodeId(ADAPTER_ID, key),
+      id: pluginNodeId(ADAPTER_ID, undefined, key),
       kind: 'plugin',
       name: key,
       ...(description !== undefined ? { description } : {}),

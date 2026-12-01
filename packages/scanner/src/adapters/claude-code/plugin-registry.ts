@@ -99,12 +99,11 @@ export async function readInstalled(ctx: ScanContext): Promise<InstalledResult> 
 }
 
 /**
- * 디렉터리의 realpath. SafeFs 계층(resolveLink)을 통해서만 조회한다(리뷰 M7).
- * 심볼릭 링크면 realPath, 아니면 원 경로를 돌려준다. 실패하면 원문을 돌려준다.
+ * 디렉터의 realpath. SafeFs의 realpath(경로 전체 해석, 내용 읽기 아님)로만
+ * 조회한다(리뷰 M7, 묶음 1 후속). 실패하면 원 경로를 그대로 쓴다.
  */
 async function realDir(ctx: ScanContext, p: string): Promise<string> {
-  const info = await ctx.fs.resolveLink(p);
-  return info.isSymlink && info.realPath !== undefined ? info.realPath : p;
+  return (await ctx.fs.realpath(p)) ?? p;
 }
 
 /** 스캔 범위에 맞는 항목만 고른다(D9). 전역=user, 프로젝트=local·project 중 projectPath 일치. */

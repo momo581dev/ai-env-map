@@ -18,6 +18,7 @@ function fakeFs(): SafeFs {
     async readText() { return { ok: false, error: { ...denied } }; },
     async readDir() { return { ok: false, error: { ...denied } }; },
     async resolveLink() { return { isSymlink: false, broken: false, loop: false }; },
+    async realpath() { return null; },
     accessLog: [],
   };
 }
@@ -33,7 +34,7 @@ function decl(owner: ToolId, name: string, file: string, args: string[], enabled
 }
 
 function fpOf(args: string[]): string {
-  return mcpFingerprint({ command: 'npx', args }, ctx);
+  return mcpFingerprint({ command: 'npx', args }, ctx, { owner: 'claude-code', scope: 'global', name: 'ctx' });
 }
 
 function makeTool(toolId: ToolId): ToolNode {

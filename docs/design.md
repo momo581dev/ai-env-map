@@ -78,6 +78,7 @@ Orca 앱 데이터(IndexedDB)는 읽지 않는다.
 - Gemini/Antigravity: `~/.gemini/GEMINI.md`, `~/.gemini/settings.json`의 `mcpServers`(MCP 규칙 적용), `~/.gemini/antigravity/mcp_config.json`
 - VS Code: User/mcp.json. 최상위 키는 `servers`다(세부 형식은 구현 중 확인). 빈 파일은 "설정 없음"으로 표시하며 오류가 아니다.
 - Claude Desktop: claude_desktop_config.json
+- 원격 주소: Gemini·Cursor 등 `mcpServers` 항목은 `url` → `httpUrl` → `serverUrl` 순으로 읽는다.
 
 ### Tier 3
 - 홈 1단계 dot 디렉터리 중 `skills/`가 있는 것을 자동 탐색한다. 이유: 범용 도구에 맞음. Tier 1·2 도구 루트(`~/.claude`, `~/.codex`, `~/.cursor`, `~/.gemini`)와 공유 저장소 루트(`~/.agents`, `~/.ai`)는 제외한다.
@@ -104,13 +105,16 @@ Orca 앱 데이터(IndexedDB)는 읽지 않는다.
 - SharedStore: `store:<realPath>`
 - Skill: `skill:<realPath>`
 - Instruction: `instr:<realPath>`
-- McpServer: 선언 단계에서는 `mcpdecl:<tool>:<scope>:<via|->:<name>`로 만들고, 링커가 병합한 뒤 `mcp:fp:<fingerprint>`로 바꾼다. `<via|->`는 via 값 또는 `-`다.
+- McpServer: 선언 단계에서는 `mcpdecl:<tool>:<scope>:<via|->:<name>`로 만들고, 링커가 병합한 뒤 `mcp:fp:<fingerprint>`로 바꾼다. `<via|->`는 via 값 또는 `-`다. `~/.claude.json`의 `projects[p].mcpServers` 선언은 via를 `claude-json`으로 쓴다. 이유: 프로젝트 `.mcp.json`과 같은 이름이면 겹치던 문제. `command`·`url`이 모두 없는 선언(transport unknown)은 5절의 고유 지문을 쓰고 병합에서 뺀다.
 - Subagent: `agent:<tool>:<scope>:<via|->:<name>`
-- Plugin: `plugin:<tool>:<pluginKey>`
-- HookGroup: `hook:<tool>:<scope>:<via|->:<event>:<index>`
+- Plugin: `plugin:<tool>:<installScope>:<pluginKey>`. `<installScope>`는 user/local/project 중 하나이고, 없으면 `-`다. 이유: 같은 키의 user·local 항목이 하나로 합쳐져 한쪽의 installPath·version이 사라지는 문제.
+- HookGroup: `hook:<tool>:<scope>:<via|->:<event>:<index>`. Claude 프로젝트 `settings.local.json`의 hook은 via를 `local`로 쓴다(via가 없는 항목은 `-`). 이유: `settings.json`과 같은 이벤트·인덱스면 ID가 겹쳐 데이터가 덮이던 문제.
 - ModelProvider: `provider:<tool>:<providerId>`
 
 이유: 드래그 위치를 localStorage에 저장하므로 ID가 안정적이어야 한다.
+
+### 병합 규칙
+- 같은 id의 노드를 합칠 때 먼저 들어온 값이 있는 필드는 유지한다. `undefined`인 선택 필드만 나중 값으로 채운다. 이유: symlink로 연결된 공유 skill의 `.skill-lock.json` 출처 정보가 병합 순서에 따라 사라지던 문제.
 
 ### 관계
 | 관계 | 의미 |
@@ -130,14 +134,12 @@ Orca 앱 데이터(IndexedDB)는 읽지 않는다.
 ### MCP 동일성
 - 이름이 아니라 실행 지문(fingerprint)으로 판정한다.
   - local: `command` + `args`를 정규화한 값. 지문은 정제 전 값으로 계산한다.
-  - remote: `url`
+  - remote: `host` + `pathname`만 쓴다. 쿼리·userinfo·fragment는 지문에 넣지 않는다. 이유: 비밀값이 지문 계산에 들어가지 않게 하기 위함(의도된 동작). 따라서 쿼리만 다른 remote 서버는 같은 지문이 될 수 있다.
+  - transport unknown(`command`·`url`이 모두 없는 선언): 소유 도구·범위·via·이름을 넣은 선언별 고유 지문을 쓴다. 공유 병합과 이름 충돌 판정에서 제외한다. 이유: 서로 무관한 선언이 하나로 합쳐져 가짜 공유 MCP가 생기던 문제.
 - 지문이 같으면 공유 MCP로 묶는다.
-- 이름이 같은데 지문이 다르면 "이름 충돌" 경고를 표시한다.
+- 이름이 같은데 지문이 다르면 "이름 충돌" 경고를 표시한다(transport unknown 제외).
 - 지문은 sha256 앞 16자만 저장한다.
-- 표시용 args는 정제한다. 다음은 `<redacted>`로 바꾼다.
-  - 민감 플래그의 값(예: `--token x`, `--api-key=x`)
-  - `sk-`, `ghp_`, `xox`, `AIza`, `eyJ` 접두 값
-  - 32자 이상 고엔트로피 문자열
+- 표시용 `command`·`args`의 정제 규칙은 6절을 따른다.
 - 도구별 MCP 형식이 서로 다르다. 어댑터가 각 형식을 읽어 같은 지문으로 정규화해야 한다.
   - Claude: command 문자열 + args + env
   - opencode: command 배열 + environment + type(local|remote)
@@ -159,18 +161,30 @@ Orca 앱 데이터(IndexedDB)는 읽지 않는다.
 - 비교 쌍은 고정 후보로 둔다: Codex `AGENTS.md`, Gemini `GEMINI.md` ↔ `~/.ai/AGENTS.md`. 관계 신뢰도는 추정(inferred)이다.
 - 이유: 실환경의 세 파일(`~/.ai/AGENTS.md`, `~/.codex/AGENTS.md`, `~/.gemini/GEMINI.md`) 해시가 모두 달라, 단순 해시 비교는 항상 경고가 된다.
 
+### 지침 import (`@import`)
+- 저장·추적 대상은 다음 조건을 만족하는 경로 토큰뿐이다.
+  - 확장자가 `.md`다.
+  - `~/`, `./`, `../`로 시작하거나 `/`로 시작하거나 `/`를 포함한 상대경로다.
+  - `://`를 포함하지 않는다.
+  - `@scope/pkg` 형태가 아니다.
+- 대상이 정규 파일일 때만 따라간다.
+- 저장하는 경로의 홈은 `~`로 치환한다.
+- 이유: 임의 파일(예: `~/.npmrc`)을 읽고 import 토큰 원문(URL userinfo 등)을 저장하던 문제.
+
 ### Orca 관계
 오탐 가능성이 있어 확신 수준을 세 단계로 나눈다.
 - **확정**(실선): 도구 설정이 hook/plugin을 실제로 참조한다.
 - **가능**(점선): hook 스크립트만 존재한다.
 - **호출 추정**(점선): `--agent <이름>`, `opencode run` 등 본문 패턴으로 추정한다. 근거 파일과 줄 번호를 표시한다. 오탐 가능성 때문에 "추정"이라고 부른다.
+  - `--agent orca` 패턴의 대상은 오케스트레이터 노드 `orch:orca`다.
 
 ### 플러그인
 - 설치 목록은 `~/.claude/plugins/installed_plugins.json`이다. 형식은 `{version: 2, plugins: {"name@market": [{scope, projectPath?, installPath, version, ...}]}}`다.
 - 활성 버전은 `installPath`가 가리키는 항목이다. 이유: 캐시에 이전 버전이 남아 있다.
 - 캐시의 나머지 버전은 "캐시 잔존"으로 개수만 표시한다.
 - 활성 여부는 이 파일로 판정하지 않는다. 이유: installed_plugins.json에는 활성 필드가 없다. 대신 `settings.json`의 `enabledPlugins["name@market"]`을 전역 → 프로젝트 → `settings.local.json` 순으로 덮어써 판정한다. 어느 파일에도 없으면 "미지정"이다.
-- 같은 키에 user/local 항목이 함께 있으면 각각 표시한다.
+- 프로젝트 보기에서는 프로젝트 settings(`settings.json` → `settings.local.json`)에 명시된 `enabledPlugins` 값을 user 범위 플러그인에도 적용한다. 이 값이 전역 settings 값을 덮어쓴다. 전역 보기에는 프로젝트 값이 없으므로 전역 settings만 쓴다.
+- 같은 키에 user/local 항목이 함께 있으면 각각 표시한다. 각 항목의 ID는 installScope를 포함한다(4절).
 - Claude 플러그인의 `commands/`는 개수만 센다.
 - Codex 플러그인 cache 매니페스트(`.codex-plugin/plugin.json`)는 description·version만 읽는다.
 
@@ -196,7 +210,18 @@ Orca 앱 데이터(IndexedDB)는 읽지 않는다.
   - `execFile`에 인자 배열만 넘긴다. 셸 문자열은 쓰지 않는다.
   - 허용 경로는 직전 스캔 결과에 등장한 경로로 한정한다.
   - 이유: 기본 `open`은 `.sh`를 터미널에서 실행할 수 있다.
-- **홈 경로는 `~`로 치환**한다.
+- **파일 읽기**: SafeFs `readText`는 정규 파일만 읽는다(FIFO·장치·디렉터리는 거부). 이유: FIFO를 읽으면 프로세스가 끝나지 않는 문제. 스캔 대상 접근은 모두 SafeFs를 거친다. 어댑터·링커의 `node:fs` 직접 사용은 금지하며, CLI의 출력 파일 쓰기만 예외다.
+- **지침 import**: 5절 `@import` 규칙을 따른다. 저장·추적 대상은 조건을 만족하는 경로 토큰뿐이다.
+- **표시값 정제**: MCP 표시용 `command`·`args`에 다음을 적용한다. 과잉 정제는 허용하고 누출은 불허한다. 이유: 리뷰에서 mcp-remote `--header` 등 실사용 패턴이 원문으로 남는 것이 확인됨.
+  - 민감 플래그: 플래그 이름에 `token`·`key`·`secret`·`password`·`auth`·`bearer`·`credential`·`cookie`·`session` 중 하나가 포함되면(대소문자 무시) 값을 `<redacted>`로 바꾼다. `--name value`와 `--name=value` 둘 다 적용한다.
+  - `--header`·`-H`: 값 전체를 `<redacted>`로 바꾼다.
+  - `NAME=value`: NAME이 민감 패턴이면 값을 `<redacted>`로 바꾼다.
+  - `Authorization: …` 형태의 헤더: 값 부분을 `<redacted>`로 바꾼다.
+  - args 안의 URL: userinfo·쿼리 값·fragment를 `<redacted>`로 바꾼다. host와 path는 남긴다.
+  - 공백이 든 command 문자열: 공백 기준으로 나눠 위 규칙을 적용한다.
+  - 기존 규칙도 유지한다: `sk-`, `ghp_`, `xox`, `AIza`, `eyJ` 접두 값과 32자 이상 고엔트로피 문자열.
+  - `<redacted>`는 퍼센트 인코딩하지 않는다.
+- **홈 경로는 `~`로 치환**한다. 출력 직전 최종 점검(final-guard)도 같은 치환을 한다. 경계 규칙: 홈 절대경로 다음 문자가 이름 문자(영숫자·`_`·`-`, 또는 영숫자가 뒤따르는 `.`)가 아닐 때를 경계로 본다.
 - **`output/`은 gitignore** 대상이다. 이유: 경로와 도구 목록 자체가 개인 환경 정보다.
 - **dev 서버**: `127.0.0.1`에만 바인딩하고, Host·Origin 헤더를 검사한다. 이유: DNS rebinding·CSRF 방지. 스캔은 GET, 파일 열기는 POST+JSON만 받는다.
 
@@ -252,7 +277,7 @@ Orca 앱 데이터(IndexedDB)는 읽지 않는다.
 ### 구현 중 확인할 것
 - I1. opencode `opencode.json`과 `.jsonc`가 함께 있을 때의 우선순위, 프로젝트 `.opencode/` 처리.
 - I2. Codex의 프로젝트 단위 config.
-- I3. Claude `@import`의 최대 깊이와 상대 경로 기준.
+- I3. Claude `@import`의 최대 깊이와 상대 경로 기준. 토큰 형식과 정규 파일 조건은 5절에서 정했다.
 - I4. 프로젝트 `.mcp.json`의 활성 판정(`enabledMcpjsonServers` 등). 불확실하면 "미지정"으로 둔다.
 - I5. plugin.json의 `skills`/`agents`/`hooks`/`mcpServers` 필드가 배열이거나 객체일 때의 의미.
 - I6. Vite 8 미들웨어와 Vite 내장 host 검사의 순서.

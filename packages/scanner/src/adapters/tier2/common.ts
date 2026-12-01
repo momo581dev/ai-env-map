@@ -6,11 +6,10 @@
  *   ScanError, 파싱 실패는 ScanError(PARSE) + parse-error 경고.
  * - countSkills: SKILL.md가 있는 1단계 하위 디렉터리 수(노드 없음).
  * - tier2ToolNode: Tier 2 도구의 기본 ToolNode(installed).
- * 항목은 `{type?, command?, args?, url?, env?, headers?, disabled?}`만
- * 화이트리스트로 뽑아 buildMcpDecl로 정규화한다(본문·비밀값 비저장).
+ * 선언 투영(toRawDecl)은 mcp-decl.ts가 담당한다(150줄 규칙 분리).
  */
 import { join } from 'node:path';
-import type { Evidence, ToolId, ToolNode } from '@ai-env/schema';
+import type { ToolId, ToolNode } from '@ai-env/schema';
 import type { ScanContext } from '../../context';
 import type { Emitter } from '../../core/emitter';
 import { toScanErrorCode } from '../../core/errors';
@@ -18,10 +17,7 @@ import { toolNodeId } from '../../core/ids';
 import { buildMcpDecl } from '../../core/mcp';
 import { toDisplay } from '../../core/paths';
 import { jsoncLineOf, parseJsonc } from '../../core/parsers';
-
-function isRecord(v: unknown): v is Record<string, unknown> {
-  return v !== null && typeof v === 'object' && !Array.isArray(v);
-}
+import { declEvidence, isRecord, toRawDecl } from './mcp-decl';
 
 /** scanMcpJsonFile 옵션. */
 export interface ScanMcpFileOptions {
@@ -33,29 +29,6 @@ export interface ScanMcpFileOptions {
   rootKey: 'mcpServers' | 'servers';
   /** 파서. v1은 jsonc만(일반 JSON도 jsonc 파서가 읽는다). */
   format?: 'jsonc';
-}
-
-/** 원시 선언 객체에서 화이트리스트 키만 buildMcpDecl 입력으로 뽑는다. */
-function toRawDecl(o: ScanMcpFileOptions, name: string, decl: Record<string, unknown>, line: number | undefined) {
-  const command = typeof decl.command === 'string' || (Array.isArray(decl.command) && decl.command.every((a) => typeof a === 'string'))
-    ? (decl.command as string | string[])
-    : undefined;
-  return {
-    owner: o.owner,
-    scope: 'global' as const,
-    badge: 'global' as const,
-    name,
-    file: o.file,
-    keyPath: `${o.rootKey}.${name}`,
-    ...(line !== undefined ? { line } : {}),
-    ...(command !== undefined ? { command } : {}),
-    ...(Array.isArray(decl.args) ? { args: decl.args.filter((a): a is string => typeof a === 'string') } : {}),
-    ...(typeof decl.url === 'string' ? { url: decl.url } : {}),
-    ...(isRecord(decl.env) ? { env: decl.env } : {}),
-    ...(isRecord(decl.headers) ? { headers: decl.headers } : {}),
-    ...(typeof decl.type === 'string' ? { transportHint: decl.type } : {}),
-    enabled: decl.disabled === true ? false : undefined,
-  };
 }
 
 /**
@@ -95,7 +68,7 @@ export async function scanMcpJsonFile(ctx: ScanContext, emitter: Emitter, o: Sca
     if (!isRecord(decl)) continue;
     const line = jsoncLineOf(res.value, [o.rootKey, name]);
     const node = buildMcpDecl(toRawDecl(o, name, decl, line), ctx);
-    const evidence: Evidence = { file: display, ...(line !== undefined ? { line } : {}), keyPath: `${o.rootKey}.${name}` };
+    const evidence = declEvidence(display, name, o.rootKey, line);
     emitter.addNode(node);
     emitter.addEdge({ kind: 'contains', from: toolNodeId(o.owner), to: node.id, confidence: 'confirmed', evidence: [evidence] });
     count++;

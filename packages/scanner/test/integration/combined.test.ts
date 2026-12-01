@@ -75,11 +75,15 @@ describe('결합 통합(combined)', () => {
   });
 
   it('플러그인 p@m은 프로젝트 값(true)으로 덮이고 배지가 둘 다 있다', () => {
-    const p = result.nodes.find((n): n is PluginNode => n.kind === 'plugin' && n.pluginKey === 'p@m');
+    // 리뷰 M6: user 항목과 local 항목이 별도 노드다. user 노드는 전역 occurrence와
+    // demo settings.local.json 재발행(M3) occurrence를 함께 가진다.
+    const p = result.nodes.find((n): n is PluginNode => n.kind === 'plugin' && n.id === 'plugin:claude-code:user:p@m');
     expect(p?.enabled).toBe(true);
     const badges = p?.occurrences.map((o) => o.badge) ?? [];
     expect(badges).toContain('global');
     expect(badges).toContain('project-local');
+    const local = result.nodes.find((n): n is PluginNode => n.kind === 'plugin' && n.id === 'plugin:claude-code:local:p@m');
+    expect(local?.occurrences.map((o) => o.badge)).toEqual(['project-local']);
   });
 
   it('ToolNode counts는 contains 엣지에서 재계산된다', () => {

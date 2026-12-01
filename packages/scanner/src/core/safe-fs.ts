@@ -9,6 +9,7 @@
  */
 import { lstat as nodeLstat, readlink as nodeReadlink, readFile as nodeReadFile, readdir as nodeReaddir, realpath as nodeRealpath, stat as nodeStat } from 'node:fs/promises';
 import type { ErrorCode } from '@ai-env/schema';
+import { realpathOrNull } from './safe-fs-realpath';
 
 /** 스키마 ErrorCode에 ENOTDIR을 더한 값. 스키마에는 ENOTDIR이 없어 로컬에서만 확장한다. */
 export type FsErrorCode = ErrorCode | 'ENOTDIR';
@@ -24,6 +25,8 @@ export interface SafeFs {
   readText(p: string, o?: { maxBytes?: number }): Promise<Res<string>>;
   readDir(p: string): Promise<Res<DirEntry[]>>;
   resolveLink(p: string): Promise<LinkInfo>;
+  /** 경로 전체를 해석한다(symlink 체인 포함). 실패 시 null, 내용 읽기 아님. */
+  realpath(p: string): Promise<string | null>;
   /** 내용을 실제로 읽은 파일 경로만 담는다(기록 순서 유지). */
   readonly accessLog: readonly string[];
 }
@@ -182,6 +185,9 @@ export function createSafeFs(opts?: { maxBytes?: number }): SafeFs {
         return { isSymlink: true, raw, broken: true, loop: false };
       }
     },
+
+    // 경로 해석은 core/safe-fs-realpath.ts가 담당한다(150줄 규칙 분리).
+    realpath: realpathOrNull,
   };
 
   return safeFs;

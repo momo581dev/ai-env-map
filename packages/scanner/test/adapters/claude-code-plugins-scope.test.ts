@@ -14,7 +14,9 @@ import { claudeCodeAdapter } from '../../src/adapters/claude-code';
 import { scanPlugins } from '../../src/adapters/claude-code/plugins';
 import { makeEmptyHome, makePluginCtx, makePluginHome } from './helpers/plugin-fixture';
 
-const BETA_ID = 'plugin:claude-code:beta@mkt';
+// 리뷰 M6: installScope가 id에 들어간다. beta는 user·local 항목이 각각 별도 노드다.
+const BETA_USER_ID = 'plugin:claude-code:user:beta@mkt';
+const BETA_LOCAL_ID = 'plugin:claude-code:local:beta@mkt';
 const INSTALLED = '~/.claude/plugins/installed_plugins.json';
 
 function asPlugin(nodes: readonly { id: string; kind: string }[], id: string): PluginNode | undefined {
@@ -22,13 +24,14 @@ function asPlugin(nodes: readonly { id: string; kind: string }[], id: string): P
 }
 
 describe('프로젝트 스코프(demo)', () => {
-  it('scanPlugins: beta만 선택되고 local 덮어쓰기로 enabled true·badge project-local', async () => {
+  it('scanPlugins: beta local 항목만 선택되고 local 덮어쓰기로 enabled true·badge project-local', async () => {
     const home = await makePluginHome();
     const out = await scanPlugins(makePluginCtx(home), { kind: 'project', projectPath: join(home, 'projects', 'demo') });
     // user 항목(alpha·gamma)과 다른 프로젝트의 local 항목(delta)은 제외된다.
-    const pluginIds = out.nodes.filter((n) => n.kind === 'plugin').map((n) => n.id);
-    expect(pluginIds).toEqual([BETA_ID]);
-    const beta = asPlugin(out.nodes, BETA_ID);
+    // demo settings.local.json이 beta@mkt를 명시하므로 user 재발행 노드(M3)도 1개다.
+    const pluginIds = out.nodes.filter((n) => n.kind === 'plugin').map((n) => n.id).sort();
+    expect(pluginIds).toEqual([BETA_LOCAL_ID, BETA_USER_ID].sort());
+    const beta = asPlugin(out.nodes, BETA_LOCAL_ID);
     expect(beta?.enabled).toBe(true);
     expect(beta?.installScope).toBe('local');
     expect(beta?.occurrences[0]?.scope).toBe('project');
@@ -36,16 +39,31 @@ describe('프로젝트 스코프(demo)', () => {
     expect(out.errors).toHaveLength(0);
   });
 
-  it('runScan: beta occurrences에 global과 project-local 둘 다, delta 없음', async () => {
+  it('M3: demo settings.local.json에 명시된 user beta는 user id 재발행 노드로 enabled true', async () => {
+    const home = await makePluginHome();
+    const out = await scanPlugins(makePluginCtx(home), { kind: 'project', projectPath: join(home, 'projects', 'demo') });
+    const userBeta = asPlugin(out.nodes, BETA_USER_ID);
+    expect(userBeta?.enabled).toBe(true);
+    expect(userBeta?.pluginKey).toBe('beta@mkt');
+    expect(userBeta?.occurrences).toHaveLength(1);
+    expect(userBeta?.occurrences[0]?.badge).toBe('project-local');
+    expect(userBeta?.occurrences[0]?.evidence[0]?.file).toBe('~/projects/demo/.claude/settings.local.json');
+    expect(userBeta?.occurrences[0]?.evidence[0]?.keyPath).toBe('enabledPlugins["beta@mkt"]');
+  });
+
+  it('runScan: user beta에 global·project-local occurrence가 둘 다, local beta는 별도 노드', async () => {
     const home = await makePluginHome();
     const result = await runScan({ home, project: join(home, 'projects', 'demo'), adapters: [claudeCodeAdapter] });
-    const beta = asPlugin(result.nodes, BETA_ID);
-    expect(beta).toBeDefined();
-    const badges = (beta?.occurrences ?? []).map((o) => o.badge);
+    const userBeta = asPlugin(result.nodes, BETA_USER_ID);
+    expect(userBeta).toBeDefined();
+    const badges = (userBeta?.occurrences ?? []).map((o) => o.badge);
     expect(badges).toContain('global');
     expect(badges).toContain('project-local');
+    const localBeta = asPlugin(result.nodes, BETA_LOCAL_ID);
+    expect(localBeta?.occurrences.map((o) => o.badge)).toEqual(['project-local']);
     // delta의 projectPath가 demo와 불일치하므로 어느 범위에도 안 나온다.
-    expect(result.nodes.some((n) => n.id === 'plugin:claude-code:delta@mkt')).toBe(false);
+    expect(result.nodes.some((n) => n.id === 'plugin:claude-code:local:delta@mkt')).toBe(false);
+    expect(result.nodes.some((n) => n.id === 'plugin:claude-code:user:delta@mkt')).toBe(false);
   });
 });
 
@@ -81,7 +99,7 @@ describe('installPath 결손', () => {
     const out = await scanPlugins(makePluginCtx(home), { kind: 'global' });
     expect(out.errors).toHaveLength(0);
     expect(out.warnings).toHaveLength(0);
-    const node = asPlugin(out.nodes, 'plugin:claude-code:nopath@mkt');
+    const node = asPlugin(out.nodes, 'plugin:claude-code:user:nopath@mkt');
     expect(node).toBeDefined();
     expect(node?.installPath).toEqual({ path: '', isSymlink: false, broken: true });
     expect(node?.enabled).toBe('unknown');

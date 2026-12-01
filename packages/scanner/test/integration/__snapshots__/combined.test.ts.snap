@@ -84,9 +84,22 @@ exports[`결합 통합(combined) > 결과 스냅샷(tmp 경로는 ~로 치환돼
         },
       ],
       "from": "tool:claude-code",
-      "id": "contains:tool:claude-code->plugin:claude-code:p@m",
+      "id": "contains:tool:claude-code->plugin:claude-code:local:p@m",
       "kind": "contains",
-      "to": "plugin:claude-code:p@m",
+      "to": "plugin:claude-code:local:p@m",
+    },
+    {
+      "confidence": "confirmed",
+      "evidence": [
+        {
+          "file": "~/.claude/plugins/installed_plugins.json",
+          "keyPath": "plugins["p@m"]",
+        },
+      ],
+      "from": "tool:claude-code",
+      "id": "contains:tool:claude-code->plugin:claude-code:user:p@m",
+      "kind": "contains",
+      "to": "plugin:claude-code:user:p@m",
     },
     {
       "confidence": "confirmed",
@@ -594,7 +607,46 @@ exports[`결합 통합(combined) > 결과 스냅샷(tmp 경로는 ~로 치환돼
     {
       "description": "결합 픽스처 플러그인",
       "enabled": true,
-      "id": "plugin:claude-code:p@m",
+      "id": "plugin:claude-code:local:p@m",
+      "installPath": {
+        "isSymlink": false,
+        "path": "~/.claude/plugins/cache/m/p/1.0.0",
+      },
+      "installScope": "local",
+      "kind": "plugin",
+      "manifest": {
+        "location": ".claude-plugin",
+        "path": "~/.claude/plugins/cache/m/p/1.0.0/.claude-plugin/plugin.json",
+      },
+      "marketplace": "m",
+      "name": "p",
+      "occurrences": [
+        {
+          "badge": "project-local",
+          "evidence": [
+            {
+              "file": "~/.claude/plugins/installed_plugins.json",
+              "keyPath": "plugins["p@m"]",
+            },
+          ],
+          "path": {
+            "isSymlink": false,
+            "path": "~/.claude/plugins/installed_plugins.json",
+          },
+          "scope": "project",
+          "tool": "claude-code",
+        },
+      ],
+      "otherCachedVersions": [],
+      "owner": "claude-code",
+      "pluginKey": "p@m",
+      "version": "1.0.0",
+      "warningIds": [],
+    },
+    {
+      "description": "결합 픽스처 플러그인",
+      "enabled": true,
+      "id": "plugin:claude-code:user:p@m",
       "installPath": {
         "isSymlink": false,
         "path": "~/.claude/plugins/cache/m/p/1.0.0",
@@ -627,13 +679,13 @@ exports[`결합 통합(combined) > 결과 스냅샷(tmp 경로는 ~로 치환돼
           "badge": "project-local",
           "evidence": [
             {
-              "file": "~/.claude/plugins/installed_plugins.json",
-              "keyPath": "plugins["p@m"]",
+              "file": "~/projects/demo/.claude/settings.local.json",
+              "keyPath": "enabledPlugins["p@m"]",
             },
           ],
           "path": {
             "isSymlink": false,
-            "path": "~/.claude/plugins/installed_plugins.json",
+            "path": "~/projects/demo/.claude/settings.local.json",
           },
           "scope": "project",
           "tool": "claude-code",
@@ -810,7 +862,7 @@ exports[`결합 통합(combined) > 결과 스냅샷(tmp 경로는 ~로 치환돼
         "hooks": 1,
         "instructions": 1,
         "mcp": 2,
-        "plugins": 1,
+        "plugins": 2,
         "skills": 1,
       },
       "errors": [
@@ -1007,8 +1059,8 @@ exports[`결합 통합(combined) > 결과 스냅샷(tmp 경로는 ~로 치환돼
     "path": "~/projects/demo",
   },
   "stats": {
-    "edges": 17,
-    "nodes": 23,
+    "edges": 18,
+    "nodes": 24,
     "tools": {
       "error": 0,
       "installed": 4,

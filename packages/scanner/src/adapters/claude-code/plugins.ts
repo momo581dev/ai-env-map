@@ -15,6 +15,7 @@ import { collectAgents, collectSkills, countCommands, type PluginCompArgs } from
 import { collectHooks, collectMcp } from './plugin-hooks-mcp';
 import { readManifest } from './plugin-manifest';
 import { readInstalled, selectForScope } from './plugin-registry';
+import { emitProjectUserOverrides, readProjectEnabled } from './plugin-project';
 import { readEnabled, readMarketplaces } from './plugin-settings';
 
 const ADAPTER_ID = 'claude-code';
@@ -68,7 +69,7 @@ export async function scanPlugins(ctx: ScanContext, scope: ScanScope): Promise<A
   const installed = await readInstalled(ctx);
   for (const error of installed.errors) {
     emitter.error(error);
-    // 설치 목록 파싱 실패는 노드 없이 사라지므로 UI에 보일 경고도 남긴다.
+    // 파싱 실패는 노드 없이 사라지므로 UI에 보일 경고도 남긴다.
     if (error.code === 'PARSE') {
       emitter.warn({
         kind: 'parse-error',
@@ -80,21 +81,25 @@ export async function scanPlugins(ctx: ScanContext, scope: ScanScope): Promise<A
     }
   }
   const selected = await selectForScope(installed.entries, scope, ctx);
-  if (selected.length === 0) return emitter.output();
+  // 리뷰 M3: 프로젝트 scope에서는 user 항목 재발행 대상을 미리 읽는다.
+  const projectEnabled = scope.kind === 'project' ? await readProjectEnabled(ctx, scope.projectPath) : undefined;
+  const hasUserOverride = projectEnabled !== undefined && installed.entries.some((e) => e.scope === 'user' && projectEnabled.has(e.key));
+  if (selected.length === 0 && !hasUserOverride) return emitter.output();
   const enabled = await readEnabled(ctx, scope);
   const markets = await readMarketplaces(ctx);
   const installedAbs = join(ctx.home, '.claude', 'plugins', 'installed_plugins.json');
   const installedDisplay = toDisplay(installedAbs, ctx);
 
   for (const entry of selected) {
-    const nodeId = pluginNodeId(ADAPTER_ID, entry.key);
+    // installScope가 id에 들어간다(리뷰 M6). 구성요소의 via는 pluginKey 그대로다.
+    const installScope = installScopeOf(entry.scope);
+    const nodeId = pluginNodeId(ADAPTER_ID, installScope, entry.key);
     const installPathAbs = toInstallAbs(ctx, entry.installPath);
     const link = installPathAbs !== undefined ? await ctx.fs.resolveLink(installPathAbs) : undefined;
     const manifest = await readManifest(ctx, installPathAbs, emitter);
     const otherCached = installPathAbs !== undefined ? await otherCachedVersions(ctx, installPathAbs) : [];
     const badge = badgeFor(entry.scope, scope);
     const version = entry.version ?? manifest.version;
-    const installScope = installScopeOf(entry.scope);
     const note = manifest.formatNotes.length > 0 ? manifest.formatNotes.join('; ') : undefined;
     const evidence: Evidence = { file: installedDisplay, keyPath: `plugins["${entry.key}"]` };
 
@@ -135,6 +140,11 @@ export async function scanPlugins(ctx: ScanContext, scope: ScanScope): Promise<A
     };
     emitter.addNode(node);
     emitter.addEdge({ kind: 'contains', from: TOOL_NODE_ID, to: nodeId, confidence: 'confirmed', evidence: [evidence] });
+  }
+
+  // 프로젝트 설정이 명시한 user 항목을 같은 id로 재발행한다(리뷰 M3).
+  if (projectEnabled !== undefined) {
+    emitProjectUserOverrides(ctx, emitter, installed.entries.filter((e) => e.scope === 'user'), projectEnabled);
   }
   return emitter.output();
 }

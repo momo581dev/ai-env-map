@@ -112,7 +112,7 @@ export async function scanOpencodePlugins(
     const pathRef = toPathRef(ctx, pathAbs, await ctx.fs.resolveLink(pathAbs));
 
     const node: PluginNode = {
-      id: pluginNodeId(ADAPTER_ID, entry.name),
+      id: pluginNodeId(ADAPTER_ID, undefined, entry.name),
       kind: 'plugin',
       name: entry.name,
       owner: ADAPTER_ID,

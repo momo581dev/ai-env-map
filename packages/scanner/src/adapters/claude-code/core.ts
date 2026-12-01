@@ -7,20 +7,12 @@
  * - ENOENT는 오류가 아니라 "없음"으로 취급하고 나머지 항목은 계속 진행한다.
  */
 import { basename, join } from 'node:path';
-import type {
-  Evidence,
-  HookGroupNode,
-  HookManager,
-  InstructionNode,
-  OriginBadge,
-  ScopeKind,
-  ToolNode,
-} from '@ai-env/schema';
+import type { InstructionNode, OriginBadge, ScopeKind, ToolNode } from '@ai-env/schema';
 import type { ScanScope } from '../../adapter';
 import type { AdapterOutput, ScanContext } from '../../context';
 import { toScanErrorCode } from '../../core/errors';
-import { classifyHookManager, detectOrcaHookRef } from '../../core/hooks';
-import { agentNodeId, hookNodeId, orchNodeId, toolNodeId } from '../../core/ids';
+import { scanHookGroups } from './hook-groups';
+import { agentNodeId, orchNodeId, toolNodeId } from '../../core/ids';
 import { canFollowImport } from '../../core/instruction-imports';
 import { readInstruction } from '../../core/instructions';
 import { buildMcpDecl } from '../../core/mcp';
@@ -228,114 +220,6 @@ async function readClaudeJsonProjected(
 }
 
 /**
- * 파싱된 settings(또는 settings.local)의 `hooks.<Event>[]`를
- * 이벤트×그룹 인덱스마다 HookGroupNode로 정규화한다.
- *
- * - managedBy: 그룹 안 command에 classifyHookManager를 적용해
- *   orca > kmux > usage-bar > user 우선순위. command 원문은 분류에만 쓴다.
- * - detectOrcaHookRef가 참이면 HookGroup → orch:orca `hookedBy` confirmed.
- */
-async function scanHookGroups(
-  ctx: ScanContext,
-  emitter: Emitter,
-  fileAbs: string,
-  fileText: string,
-  hooksValue: unknown,
-  scope: ScopeKind,
-  badge: OriginBadge,
-  counts: CoreCounts,
-): Promise<void> {
-  if (!isRecord(hooksValue)) return;
-  const fileDisplay = toDisplay(fileAbs, ctx);
-  for (const [event, groupsValue] of Object.entries(hooksValue)) {
-    if (!Array.isArray(groupsValue)) continue;
-    for (let i = 0; i < groupsValue.length; i += 1) {
-      const groupValue = groupsValue[i];
-      if (!isRecord(groupValue)) continue;
-      const matcher = asString(groupValue['matcher']);
-      const handlers = Array.isArray(groupValue['hooks'])
-        ? groupValue['hooks'].filter(isRecord)
-        : [];
-
-      const handlerTypes = [
-        ...new Set(
-          handlers
-            .map((h) => asString(h['type']))
-            .filter((t): t is string => t !== undefined),
-        ),
-      ].sort();
-
-      // 명령 원문은 관리 주체·Orca 판별에만 쓰고 저장·로그하지 않는다.
-      let hasOrca = false;
-      const managers = new Set<HookManager>();
-      for (const handler of handlers) {
-        const command = handler['command'];
-        if (typeof command !== 'string' || command === '') continue;
-        if (detectOrcaHookRef(command)) hasOrca = true;
-        managers.add(classifyHookManager(command));
-      }
-      const managedBy: HookManager = hasOrca
-        ? 'orca'
-        : managers.has('kmux')
-          ? 'kmux'
-          : managers.has('usage-bar')
-            ? 'usage-bar'
-            : 'user';
-
-      const keyPath = `hooks.${event}[${i}]`;
-      const line = jsoncLineOf(fileText, ['hooks', event, i]);
-      const evidence: Evidence = {
-        file: fileDisplay,
-        keyPath,
-        ...(line !== undefined ? { line } : {}),
-      };
-
-      const node: HookGroupNode = {
-        id: hookNodeId(ADAPTER_ID, scope, undefined, event, i),
-        kind: 'hook-group',
-        name: matcher !== undefined ? `${event} · ${matcher}` : event,
-        owner: ADAPTER_ID,
-        event,
-        ...(matcher !== undefined ? { matcher } : {}),
-        managedBy,
-        handlerCount: handlers.length,
-        handlerTypes,
-        occurrences: [
-          {
-            tool: ADAPTER_ID,
-            scope,
-            badge,
-            path: { path: fileDisplay, isSymlink: false },
-            evidence: [evidence],
-          },
-        ],
-        warningIds: [],
-      };
-      emitter.addNode(node);
-      emitter.addEdge({
-        kind: 'contains',
-        from: TOOL_NODE_ID,
-        to: node.id,
-        confidence: 'confirmed',
-        evidence: [{ file: fileDisplay }],
-      });
-      if (hasOrca) {
-        // orch:orca 노드는 7단계(Orca 흔적 추론)에서 만들어지므로,
-        // 그 전에 러너 링커가 이 엣지를 from/to 존재 검사에서 떨어뜨린다.
-        emitter.addEdge({
-          kind: 'hookedBy',
-          from: node.id,
-          to: orchNodeId(),
-          confidence: 'confirmed',
-          evidence: [evidence],
-        });
-      }
-      counts.hooks += 1;
-    }
-  }
-}
-
-/**
  * `agents/*.md`를 1단계만 스캔한다(디렉터리 symlink는 readDir이 따라간다).
  * frontmatter 메타데이터와 본문 호출 패턴(`--agent X`, `opencode run`)만 쓰고
  * 본문은 저장하지 않는다.
@@ -450,6 +334,7 @@ async function scanAgentsDir(
     counts.subagents += 1;
 
     // 본문은 저장하지 않고 메모리에서 호출 패턴만 검사한다. 같은 대상은 한 번만.
+    // orca는 도구 카드가 아니라 오케스트레이터 카드(orch:orca)로 연결한다(리뷰 M5).
     const emitted = new Set<string>();
     for (const m of text.matchAll(/--agent\s+([A-Za-z0-9_-]+)/gu)) {
       const target = m[1] ?? '';
@@ -458,7 +343,7 @@ async function scanAgentsDir(
       emitter.addEdge({
         kind: 'invokes',
         from: nodeId,
-        to: `tool:${target}`,
+        to: target === 'orca' ? orchNodeId() : `tool:${target}`,
         confidence: 'inferred',
         evidence: [{ file: fileDisplay, line: lineAt(text, m.index ?? 0) }],
       });
@@ -708,6 +593,8 @@ async function scanProjectMcp(
   }
 
   // projects["<DisplayPath>"].mcpServers — badge 'project-local'.
+  // via 'claude-json'으로 <p>/.mcp.json의 같은 이름 선언과 id가 겹치지 않게
+  // 한다(리뷰 H3).
   if (matchedKey !== undefined && entry?.mcpServers !== undefined) {
     const keyDisplay = toDisplay(matchedKey, ctx);
     for (const [name, declValue] of Object.entries(entry.mcpServers)) {
@@ -717,6 +604,7 @@ async function scanProjectMcp(
           owner: ADAPTER_ID,
           scope: 'project',
           badge: 'project-local',
+          via: 'claude-json',
           name,
           file: claudeJsonAbs,
           keyPath: `projects["${keyDisplay}"].mcpServers.${name}`,
@@ -774,7 +662,12 @@ async function scanGlobal(ctx: ScanContext, emitter: Emitter, counts: CoreCounts
     // enabledPlugins는 4단계(플러그인)에서 사용한다. 여기서는 키 이름만
     // 확인하고 노드를 만들지 않는다.
     void keyNames(settings.value['enabledPlugins']);
-    await scanHookGroups(ctx, emitter, settingsAbs, settings.text, settings.value['hooks'], 'global', 'global', counts);
+    await scanHookGroups(ctx, emitter, settingsAbs, settings.text, settings.value['hooks'], {
+      scope: 'global',
+      badge: 'global',
+      via: undefined,
+      counts,
+    });
   }
 
   await scanAgentsDir(ctx, emitter, join(dotClaudeAbs, 'agents'), 'global', 'global', counts);
@@ -830,13 +723,24 @@ async function scanProject(
   const settingsAbs = join(dotClaudeAbs, 'settings.json');
   const settings = await readJsoncSetting(ctx, emitter, settingsAbs);
   if (settings && isRecord(settings.value)) {
-    await scanHookGroups(ctx, emitter, settingsAbs, settings.text, settings.value['hooks'], 'project', 'project', counts);
+    await scanHookGroups(ctx, emitter, settingsAbs, settings.text, settings.value['hooks'], {
+      scope: 'project',
+      badge: 'project',
+      via: undefined,
+      counts,
+    });
   }
-  // settings.local.json만 'project-local' 배지다.
+  // settings.local.json만 'project-local' 배지다. hook id에는 via 'local'을 넣어
+  // settings.json의 같은 이벤트·인덱스와 id가 겹치지 않게 한다(리뷰 H3).
   const localSettingsAbs = join(dotClaudeAbs, 'settings.local.json');
   const localSettings = await readJsoncSetting(ctx, emitter, localSettingsAbs);
   if (localSettings && isRecord(localSettings.value)) {
-    await scanHookGroups(ctx, emitter, localSettingsAbs, localSettings.text, localSettings.value['hooks'], 'project', 'project-local', counts);
+    await scanHookGroups(ctx, emitter, localSettingsAbs, localSettings.text, localSettings.value['hooks'], {
+      scope: 'project',
+      badge: 'project-local',
+      via: 'local',
+      counts,
+    });
   }
 
   await scanAgentsDir(ctx, emitter, join(dotClaudeAbs, 'agents'), 'project', 'project', counts);

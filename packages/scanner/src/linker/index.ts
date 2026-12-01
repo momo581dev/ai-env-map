@@ -2,8 +2,10 @@
  * 링커: 어댑터 출력들을 하나로 합친다.
  *
  * - 같은 id 노드는 occurrences를 합치고 중복을 제거한다. 나머지 필드는
- *   먼저 들어온 값을 유지한다. 판정 기준은 emitter(core/emitter.ts)의
- *   것을 그대로 재사용한다(occurrenceKey, edgeId, warningId).
+ *   먼저 들어온 값을 유지하되, 기존 노드에 없던 선택 필드는 새 노드 값으로
+ *   채운다(리뷰 M4, emitter와 같은 판정을 재사용한다). 판정 기준은
+ *   emitter(core/emitter.ts)의 것을 그대로 재사용한다(occurrenceKey,
+ *   edgeId, warningId).
  * - 같은 id 엣지는 evidence를 합친다.
  * - 병합 뒤 교차 판정을 고정 순서로 실행한다.
  *   8a: MCP 지문 병합 → skill 중복 경고 → 지침 복사본 비교.

@@ -56,11 +56,14 @@ function remoteTarget(url: string): string {
  *
  * - remote: `url\n` + 소문자 host + pathname(쿼리·userinfo 제외)
  * - stdio: `stdio\n` + tildify(command) + `\n` + args 조인(`\u0000`)
- * - 둘 다 없음: `unknown\n`
+ * - 둘 다 없음: `unknown\n<owner>\n<scope>\n<via>\n<name>`의 해시.
+ *   transport를 판단할 수 없는 선언은 서로 같은 지문으로 묶이면 안 되므로
+ *   선언 식별자를 섞어 선언마다 고유하게 만든다(리뷰 H4).
  */
 export function mcpFingerprint(
   i: { command?: string; args?: string[]; url?: string },
   ctx: Pick<ScanContext, 'home' | 'homeReal'>,
+  id: { owner: ToolId; scope: ScopeKind; via?: string; name: string },
 ): string {
   if (i.url !== undefined && i.url !== '') {
     return sha16(`url\n${remoteTarget(i.url)}`);
@@ -70,7 +73,7 @@ export function mcpFingerprint(
     const command = tildify(i.command, ctx.home, ctx.homeReal);
     return sha16(`stdio\n${command}\n${args}`);
   }
-  return sha16('unknown\n');
+  return sha16(`unknown\n${id.owner}\n${id.scope}\n${id.via ?? '-'}\n${id.name}`);
 }
 
 /**
@@ -116,7 +119,12 @@ export function buildMcpDecl(raw: RawMcpDecl, ctx: ScanContext): McpServerNode {
     kind: 'mcp-server',
     name: raw.name,
     transport,
-    fingerprint: mcpFingerprint({ command, args, url: raw.url }, ctx),
+    fingerprint: mcpFingerprint({ command, args, url: raw.url }, ctx, {
+      owner: raw.owner,
+      scope: raw.scope,
+      via: raw.via,
+      name: raw.name,
+    }),
     ...(command !== undefined ? { command: tildify(sanitizeCommand(command), ctx.home, ctx.homeReal) } : {}),
     ...(args.length > 0 ? { args: sanitizeArgs(args).map((a) => tildify(a, ctx.home, ctx.homeReal)) } : {}),
     ...(raw.url !== undefined && raw.url !== '' ? { url: sanitizeUrl(raw.url) } : {}),

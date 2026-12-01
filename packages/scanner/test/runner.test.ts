@@ -25,6 +25,9 @@ function fakeFs(): SafeFs {
     async resolveLink() {
       return { isSymlink: false, broken: false, loop: false };
     },
+    async realpath() {
+      return null;
+    },
     accessLog: [],
   };
 }

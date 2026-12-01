@@ -19,6 +19,7 @@ function fakeFs(): SafeFs {
     async readText() { return { ok: false, error: { ...denied } }; },
     async readDir() { return { ok: false, error: { ...denied } }; },
     async resolveLink() { return { isSymlink: false, broken: false, loop: false }; },
+    async realpath() { return null; },
     accessLog: [],
   };
 }

@@ -3,32 +3,42 @@
  *
  * - 같은 지문(fingerprint)의 mcpdecl:* 선언을 정규 노드 mcp:fp:<지문> 하나로 묶는다.
  *   동일성은 이름이 아니라 실행 지문으로 판정한다.
+ * - transport 'unknown' 선언은 병합에서 제외한다(리뷰 H4). 지문에 선언 식별자가
+ *   섞여 선언마다 고유하므로, 노드는 그대로 두되 id만 mcp:fp:<고유지문>으로
+ *   바꿔 정규 형태를 유지한다.
  * - mcpdecl:*를 가리키던 엣지는 정규 id로 재계산하고, 같은 id 엣지는 evidence를 합친다.
- * - 지문을 여러 도구가 공유하는지는 뷰어가 occurrences에서 계산하므로 노드·엣지에
- *   아무것도 추가하지 않는다.
- * - 같은 이름(name 또는 aliases)이 서로 다른 지문의 정규 노드에 있으면
- *   mcp-name-conflict 경고를 남긴다.
+ * - 이름 충돌 경고는 mcp-names.ts가 담당한다(150줄 규칙 분리).
  */
-import type { AnyNode, Edge, Evidence, McpServerNode } from '@ai-env/schema';
+import type { AnyNode, Edge, McpServerNode } from '@ai-env/schema';
 import { edgeId } from '@ai-env/schema';
 import { mcpFpId } from '../core/ids';
 import type { ScanContext } from '../context';
-import { compareStrings, dedupeOccurrences, mergeEvidence, pushWarning, unionSorted, type LinkerState } from './state';
+import { compareStrings, dedupeOccurrences, mergeEvidence, unionSorted, type LinkerState } from './state';
+import { warnNameConflicts } from './mcp-names';
 
 function isDecl(node: AnyNode): node is McpServerNode {
   return node.kind === 'mcp-server' && node.id.startsWith('mcpdecl:');
 }
 
-/** 지문별로 mcpdecl 선언을 묶는다. */
-function groupByFingerprint(state: LinkerState): Map<string, McpServerNode[]> {
-  const groups = new Map<string, McpServerNode[]>();
-  for (const node of state.nodes.values()) {
-    if (!isDecl(node)) continue;
-    const list = groups.get(node.fingerprint) ?? [];
-    list.push(node);
-    groups.set(node.fingerprint, list);
+/** transport 'unknown' 선언: 지문이 선언마다 고유라 묶지 않는다(리뷰 H4). */
+function isUnknownDecl(node: McpServerNode): boolean {
+  return node.transport === 'unknown';
+}
+
+/**
+ * unknown 선언을 묶지 않고 id만 정규 형태(mcp:fp:<고유지문>)로 바꾼다.
+ * 같은 정규 id가 이미 있으면(동일 선언 중복 방어) occurrences만 합친다.
+ */
+function normalizeUnknown(state: LinkerState, decl: McpServerNode, remap: Map<string, string>): void {
+  const canonicalId = mcpFpId(decl.fingerprint);
+  state.nodes.delete(decl.id);
+  remap.set(decl.id, canonicalId);
+  const existing = state.nodes.get(canonicalId);
+  if (existing?.kind === 'mcp-server') {
+    existing.occurrences = dedupeOccurrences([...existing.occurrences, ...decl.occurrences]);
+    return;
   }
-  return groups;
+  state.nodes.set(canonicalId, { ...decl, id: canonicalId });
 }
 
 /** enabled 병합: 하나라도 true면 true, 모두 false면 false, 그 외 undefined. */
@@ -84,45 +94,26 @@ function rewriteEdges(state: LinkerState, declToCanonical: Map<string, string>):
   state.edges = next;
 }
 
-/** 같은 이름이 서로 다른 지문의 정규 노드 2개 이상에 있으면 경고를 남긴다. */
-function warnNameConflicts(state: LinkerState): void {
-  const byName = new Map<string, McpServerNode[]>();
-  for (const node of state.nodes.values()) {
-    if (node.kind !== 'mcp-server') continue;
-    for (const name of new Set([node.name, ...node.aliases])) {
-      const list = byName.get(name) ?? [];
-      list.push(node);
-      byName.set(name, list);
-    }
-  }
-  for (const [name, nodes] of [...byName.entries()].sort((a, b) => compareStrings(a[0], b[0]))) {
-    const nodeIds = [...new Set(nodes.map((n) => n.id))].sort(compareStrings);
-    if (nodeIds.length < 2) continue;
-    const evidence: Evidence[] = [];
-    for (const id of nodeIds) {
-      const first = state.nodes.get(id)?.occurrences[0]?.evidence[0];
-      if (first) evidence.push(first);
-    }
-    pushWarning(state, {
-      kind: 'mcp-name-conflict',
-      severity: 'warning',
-      message: `MCP 이름 '${name}'이 서로 다른 실행 설정으로 정의되어 있습니다`,
-      nodeIds,
-      evidence,
-    });
-  }
-}
-
 /** mcpdecl:* 선언을 지문 기준 정규 노드로 병합한다(ctx는 판정에 쓰이지 않는다). */
 export function mergeMcpDecls(state: LinkerState, _ctx: ScanContext): void {
-  const groups = groupByFingerprint(state);
-  if (groups.size === 0) return;
+  const decls = [...state.nodes.values()].filter(isDecl);
+  if (decls.length === 0) return;
   const declToCanonical = new Map<string, string>();
-  for (const decls of groups.values()) {
-    const first = decls[0];
+  const groups = new Map<string, McpServerNode[]>();
+  for (const decl of decls) {
+    if (isUnknownDecl(decl)) {
+      normalizeUnknown(state, decl, declToCanonical);
+      continue;
+    }
+    const list = groups.get(decl.fingerprint) ?? [];
+    list.push(decl);
+    groups.set(decl.fingerprint, list);
+  }
+  for (const declsOfFp of groups.values()) {
+    const first = declsOfFp[0];
     if (!first) continue;
-    const canonical = buildCanonical(first, decls);
-    for (const decl of decls) {
+    const canonical = buildCanonical(first, declsOfFp);
+    for (const decl of declsOfFp) {
       state.nodes.delete(decl.id);
       declToCanonical.set(decl.id, canonical.id);
     }

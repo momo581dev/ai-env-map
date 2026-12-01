@@ -282,7 +282,8 @@ describe('claudeCodeAdapter 프로젝트 스캔', () => {
     expect(hooks.length).toBeGreaterThanOrEqual(5);
     const localHook = hooks.find((h) => h.event === 'UserPromptSubmit');
     expect(localHook?.managedBy).toBe('user');
-    expect(localHook?.id).toBe('hook:claude-code:project:-:UserPromptSubmit:0');
+    // settings.local.json hook은 via 'local'로 id가 겹치지 않는다(리뷰 H3).
+    expect(localHook?.id).toBe('hook:claude-code:project:local:UserPromptSubmit:0');
     expect(localHook?.occurrences[0]?.badge).toBe('project-local');
 
     // .mcp.json 서버: 링커 병합 후 선언(mcpdecl:*) 노드는 지문(mcp:fp:*) 노드로 합쳐진다.

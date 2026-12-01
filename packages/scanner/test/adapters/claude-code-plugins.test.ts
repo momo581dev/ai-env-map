@@ -13,7 +13,8 @@ import { claudeCodeAdapter } from '../../src/adapters/claude-code';
 import { scanPlugins } from '../../src/adapters/claude-code/plugins';
 import { makePluginCtx, makePluginHome } from './helpers/plugin-fixture';
 
-const PLUGIN = (key: string): string => `plugin:claude-code:${key}`;
+// 리뷰 M6: 플러그인 id에 installScope가 들어간다. 픽스처 항목은 모두 user다.
+const PLUGIN = (key: string): string => `plugin:claude-code:user:${key}`;
 const CACHE = '~/.claude/plugins/cache/mkt';
 
 describe('scanPlugins 전역 스코프', () => {

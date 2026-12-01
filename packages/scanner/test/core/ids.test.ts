@@ -17,7 +17,9 @@ describe('결정적 노드 ID 규칙(design.md 4절)', () => {
   it('경로가 없는 ID는 규칙 그대로다', () => {
     expect(toolNodeId('claude-code')).toBe('tool:claude-code');
     expect(orchNodeId()).toBe('orch:orca');
-    expect(pluginNodeId('claude-code', 'name@market')).toBe('plugin:claude-code:name@market');
+    // 리뷰 M6: installScope가 id에 들어가고, 없으면 '-'다.
+    expect(pluginNodeId('claude-code', 'user', 'name@market')).toBe('plugin:claude-code:user:name@market');
+    expect(pluginNodeId('opencode', undefined, 'orca-opencode-status.js')).toBe('plugin:opencode:-:orca-opencode-status.js');
     expect(providerNodeId('opencode', 'openai')).toBe('provider:opencode:openai');
   });
 
