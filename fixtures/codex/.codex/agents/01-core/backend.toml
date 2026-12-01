@@ -1,0 +1,4 @@
+name = "backend"
+description = "백엔드 구현 서브에이전트."
+model = "gpt-5.1-codex"
+sandbox_mode = "read-only"

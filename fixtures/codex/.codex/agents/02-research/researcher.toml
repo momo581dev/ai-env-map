@@ -1,0 +1,6 @@
+name = "researcher"
+description = "문서 조사 서브에이전트."
+model = "gpt-5-mini"
+
+[mcp_servers.docs]
+url = "https://docs.example.invalid/mcp"

@@ -1,0 +1,2 @@
+# 화이트리스트 밖 파일: 절대 열면 안 되는 decoy.
+model = "decoy-custom"

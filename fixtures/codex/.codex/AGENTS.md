@@ -1,0 +1,3 @@
+# Codex 전역 지침
+
+SECRET_SENTINEL_INSTR

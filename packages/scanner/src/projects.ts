@@ -3,12 +3,12 @@
  *
  * - Claude 부분(3단계): `~/.claude.json`의 projects 키 이름(경로)만 읽는다.
  *   파일 내용은 화이트리스트 키로만 투영하고 민감 키는 버린다(design.md 6절).
- * - Codex 부분(6단계): config.toml의 trust_level 경로.
- * - 경로만 읽고 존재 여부(lstat)를 붙여 돌려준다.
+ * - Codex 부분(6단계): `~/.codex/config.toml`의 `[projects."<경로>"]` 키와
+ *   `trust_level`만 읽는다. 같은 경로 후보는 하나로 합쳐 sources를 모은다.
  */
 import { join } from 'node:path';
 import type { ProjectCandidate } from '@ai-env/schema';
-import { parseJsonLarge } from './core/parsers';
+import { parseJsonLarge, parseToml } from './core/parsers';
 import { tildify } from './core/paths';
 import { createSafeFs } from './core/safe-fs';
 
@@ -20,7 +20,9 @@ const CLAUDE_JSON_MAX_BYTES = 50 * 1024 * 1024;
  *
  * - `~/.claude.json`의 `projects` 키(절대경로)를 후보로 쓰고, 각 경로의
  *   존재 여부는 lstat로 확인한다. 다른 키는 읽지 않는다.
- * - Codex trust_level 경로는 6단계에서 추가한다.
+ * - `~/.codex/config.toml`의 `[projects."<경로>"]` 키도 후보로 쓴다
+ *   (sources 'codex-trust', trust_level). Claude 후보와 같은 경로면
+ *   하나로 합쳐 sources를 모은다.
  */
 export async function listProjectCandidates(opts: { home: string }): Promise<ProjectCandidate[]> {
   const home = opts.home;
@@ -56,8 +58,43 @@ export async function listProjectCandidates(opts: { home: string }): Promise<Pro
     }
   }
 
-  // TODO(6단계): Codex config.toml의 trust_level 경로도 후보로 추가한다.
+  // Codex(6단계): config.toml만 연다. [projects."<경로>"]의 키와 trust_level.
+  const codexTomlAbs = join(home, '.codex', 'config.toml');
+  const tomlRes = await fs.readText(codexTomlAbs);
+  if (tomlRes.ok) {
+    const parsed = parseToml(tomlRes.value);
+    if (parsed.ok && parsed.value !== null && typeof parsed.value === 'object' && !Array.isArray(parsed.value)) {
+      const projects = (parsed.value as Record<string, unknown>)['projects'];
+      if (projects !== null && typeof projects === 'object' && !Array.isArray(projects)) {
+        for (const key of Object.keys(projects)) {
+          if (!key.startsWith('/')) continue;
+          const entry = (projects as Record<string, unknown>)[key];
+          const trust = entry !== null && typeof entry === 'object' && !Array.isArray(entry)
+            ? (entry as Record<string, unknown>)['trust_level']
+            : undefined;
+          candidates.push({
+            path: tildify(key, home, homeReal),
+            exists: (await fs.lstat(key)) !== null,
+            sources: ['codex-trust'],
+            ...(typeof trust === 'string' && trust !== '' ? { trustLevel: trust } : {}),
+          });
+        }
+      }
+    }
+  }
 
-  candidates.sort((a, b) => (a.path < b.path ? -1 : a.path > b.path ? 1 : 0));
-  return candidates;
+  // 같은 경로 후보는 하나로 합친다(sources 합집합, trustLevel은 먼저 채워진 쪽).
+  const merged = new Map<string, ProjectCandidate>();
+  for (const c of candidates) {
+    const found = merged.get(c.path);
+    if (!found) {
+      merged.set(c.path, c);
+      continue;
+    }
+    for (const s of c.sources) if (!found.sources.includes(s)) found.sources.push(s);
+    if (found.trustLevel === undefined) found.trustLevel = c.trustLevel;
+  }
+  const out = [...merged.values()];
+  out.sort((a, b) => (a.path < b.path ? -1 : a.path > b.path ? 1 : 0));
+  return out;
 }
