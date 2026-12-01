@@ -65,7 +65,7 @@ describe('codex 전역 스코프', () => {
     const out = await globalScan(await makeCodexHome());
     const remote = asMcp(out.nodes, 'remote');
     expect(remote?.transport).toBe('http');
-    expect(remote?.url).toBe('https://h.example.invalid/mcp?token=%3Credacted%3E');
+    expect(remote?.url).toBe('https://h.example.invalid/mcp?token=<redacted>');
     const json = JSON.stringify(out);
     expect(json).not.toContain('dummy');
     expect(json).not.toContain('SECRET_SENTINEL');

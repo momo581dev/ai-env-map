@@ -1,14 +1,29 @@
 /**
  * 최종 안전장치: 결과에 홈 절대경로가 남아 있으면 `~`로 치환한다.
  *
- * design.md 6절의 경계 규칙(tildify와 동일)을 JSON 문자열 위에 적용한다:
- * 홈(또는 homeReal) 다음 문자가 `/`이거나 문자열 값의 끝(`"`)일 때만
- * 치환한다. 그래서 home이 `/Users/ab`일 때 `/Users/abc/x`는 바뀌지 않는다.
+ * 경계 규칙(리뷰 final-guard 보강): 홈(또는 homeReal) 다음 문자가
+ * 영숫자·`_`·`-`이면 다른 이름의 일부로 보고 치환하지 않는다. `.`도
+ * 그 다음 문자가 영숫자면 이름의 일부(`/Users/ab.backup`), 아니면
+ * 문장 부호로 본다. 그래서 `/Users/ab` 뒤가 공백·문장 끝 `.`·`,`·`)`·
+ * `'`·`\n`·`\`·`/`·`"`·끝이면 치환하고 `/Users/abc`·`/Users/ab_x`·
+ * `/Users/ab.backup`은 치환하지 않는다.
  *
  * 어댑터가 DisplayPath 규약을 어겨도 출력에 홈 절대경로가 새지 않는
  * 마지막 방어선이다.
  */
 import type { PathCtx } from './paths';
+
+/** 홈 경로가 pos-1까지 나왔을 때 pos에 있는 문자가 경계인지 판별한다. */
+function isBoundary(text: string, pos: number): boolean {
+  const next = text[pos];
+  if (next === undefined) return true;
+  if (/[A-Za-z0-9_-]/u.test(next)) return false;
+  if (next === '.') {
+    const after = text[pos + 1];
+    return after === undefined || !/[A-Za-z0-9]/u.test(after);
+  }
+  return true;
+}
 
 function replaceBounded(text: string, base: string): string {
   if (base.length === 0) return text;
@@ -17,8 +32,7 @@ function replaceBounded(text: string, base: string): string {
   for (;;) {
     const idx = text.indexOf(base, from);
     if (idx < 0) break;
-    const next = text[idx + base.length];
-    if (next === undefined || next === '/' || next === '"') {
+    if (isBoundary(text, idx + base.length)) {
       out += text.slice(from, idx) + '~';
     } else {
       out += text.slice(from, idx + base.length);

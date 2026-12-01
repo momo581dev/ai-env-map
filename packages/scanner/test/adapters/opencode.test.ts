@@ -80,7 +80,7 @@ describe('opencode 전역 스코프', () => {
     const remote = asMcp(out.nodes, 'remote-b');
     expect(remote?.transport).toBe('http');
     // sanitizeUrl은 URL 표준대로 <redacted>를 퍼센트 인코딩한다(core 테스트와 동일).
-    expect(remote?.url).toBe('https://h.example.invalid/mcp?k=%3Credacted%3E');
+    expect(remote?.url).toBe('https://h.example.invalid/mcp?k=<redacted>');
     const json = JSON.stringify(out);
     expect(json).not.toContain('dummy');
     expect(json).not.toContain('SECRET_SENTINEL');

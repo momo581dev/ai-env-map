@@ -51,7 +51,7 @@ describe('scanShared(runScan, adapters: [])', () => {
     expect(grill.lock).toEqual({
       source: 'github',
       sourceType: 'github',
-      sourceUrl: 'https://github.example.invalid/x?t=%3Credacted%3E',
+      sourceUrl: 'https://github.example.invalid/x?t=<redacted>',
       updatedAt: '2026-01-01',
     });
     expect(grill.lock?.sourceUrl).not.toContain('@');

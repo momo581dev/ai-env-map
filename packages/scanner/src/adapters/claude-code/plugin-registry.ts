@@ -3,7 +3,6 @@
  * installed_plugins.json의 알려진 필드만 화이트리스트로 읽는다.
  * 활성화(enabledPlugins)·마켓플레이스 읽기는 plugin-settings.ts가 담당한다.
  */
-import { realpath } from 'node:fs/promises';
 import { join } from 'node:path';
 import type { ScanError } from '@ai-env/schema';
 import type { ScanScope } from '../../adapter';
@@ -99,24 +98,24 @@ export async function readInstalled(ctx: ScanContext): Promise<InstalledResult> 
   return out;
 }
 
-/** 디렉터리의 realpath. 내용 읽기가 아니라 메타데이터 조회다. 실패하면 원문을 돌려준다. */
-async function realDir(p: string): Promise<string> {
-  try {
-    return await realpath(p);
-  } catch {
-    return p;
-  }
+/**
+ * 디렉터리의 realpath. SafeFs 계층(resolveLink)을 통해서만 조회한다(리뷰 M7).
+ * 심볼릭 링크면 realPath, 아니면 원 경로를 돌려준다. 실패하면 원문을 돌려준다.
+ */
+async function realDir(ctx: ScanContext, p: string): Promise<string> {
+  const info = await ctx.fs.resolveLink(p);
+  return info.isSymlink && info.realPath !== undefined ? info.realPath : p;
 }
 
 /** 스캔 범위에 맞는 항목만 고른다(D9). 전역=user, 프로젝트=local·project 중 projectPath 일치. */
-export async function selectForScope(entries: InstalledEntry[], scope: ScanScope, _ctx: ScanContext): Promise<InstalledEntry[]> {
+export async function selectForScope(entries: InstalledEntry[], scope: ScanScope, ctx: ScanContext): Promise<InstalledEntry[]> {
   if (scope.kind === 'global') return entries.filter((e) => e.scope === 'user');
-  const wanted = await realDir(scope.projectPath);
+  const wanted = await realDir(ctx, scope.projectPath);
   const out: InstalledEntry[] = [];
   for (const e of entries) {
     if (e.scope !== 'local' && e.scope !== 'project') continue;
     if (e.projectPath === undefined) continue;
-    if ((await realDir(e.projectPath)) === wanted) out.push(e);
+    if ((await realDir(ctx, e.projectPath)) === wanted) out.push(e);
   }
   return out;
 }

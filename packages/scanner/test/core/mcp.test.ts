@@ -111,7 +111,7 @@ describe('buildMcpDecl', () => {
       ctx,
     );
     expect(node.transport).toBe('http');
-    expect(node.url).toBe('https://h.example/mcp?k=%3Credacted%3E');
+    expect(node.url).toBe('https://h.example/mcp?k=<redacted>');
     const json = JSON.stringify(node);
     expect(json).not.toContain('dummy');
     expect(json).not.toContain('SECRET_SENTINEL');

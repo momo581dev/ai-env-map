@@ -85,8 +85,8 @@ function codeOf(e: unknown): FsErrorCode {
   return 'UNKNOWN';
 }
 
-function fail(code: FsErrorCode, path?: string): { ok: false; error: FsError } {
-  return { ok: false, error: { reason: reasonOf(code), code, path } };
+function fail(code: FsErrorCode, path?: string, reason?: string): { ok: false; error: FsError } {
+  return { ok: false, error: { reason: reason ?? reasonOf(code), code, path } };
 }
 
 function failWith(e: unknown, path: string): { ok: false; error: FsError } {
@@ -118,10 +118,12 @@ export function createSafeFs(opts?: { maxBytes?: number }): SafeFs {
     async readText(p: string, o?: { maxBytes?: number }): Promise<Res<string>> {
       const maxBytes = o?.maxBytes ?? defaultMaxBytes;
       if (isDenied(p)) return fail('DENIED', p);
-      // 크기 확인은 심볼릭 링크를 따라간 stat으로 한다(대상 크기 기준).
+      // stat(링크 따라감)이 정규 파일이어야 읽는다. FIFO·디렉터리·장치는
+      // 열지 않는다(리뷰 M1). 크기 검사도 정규 파일 전제다.
       try {
         const st = await nodeStat(p);
-        if (st.isFile() && st.size > maxBytes) return fail('TOO_LARGE', p);
+        if (!st.isFile()) return fail('UNKNOWN', p, '일반 파일이 아닙니다');
+        if (st.size > maxBytes) return fail('TOO_LARGE', p);
       } catch (e) {
         return failWith(e, p);
       }

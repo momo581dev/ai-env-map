@@ -10,6 +10,7 @@ import { basename, dirname, isAbsolute, join } from 'node:path';
 import type { InstructionNode, OriginBadge, ScopeKind, ToolId } from '@ai-env/schema';
 import type { ScanContext } from '../context';
 import { instrNodeId } from './ids';
+import { isImportablePathToken } from './instruction-imports';
 import { expandTilde, tildify, toDisplay } from './paths';
 import type { Res } from './safe-fs';
 
@@ -41,17 +42,13 @@ export function containsNormalized(copy: string, original: string): boolean {
   return normalizeForCompare(copy).includes(normalizedOriginal);
 }
 
-/** 토큰이 경로로 취급할 만한 형태인지(`.`·`~`로 시작, 또는 `/` 포함). */
-function isPathToken(token: string): boolean {
-  return token.startsWith('.') || token.startsWith('~') || token.includes('/');
-}
-
 /**
  * 지침 본문에서 `@import` 토큰을 추출한다.
  *
  * - 공백 또는 줄 시작 뒤의 `@` + 경로 토큰만 대상이다(`@~/...`, `@./...`,
  *   `@/abs`, `@상대/경로.md`).
  * - `@` 앞에 단어 문자가 있으면(이메일 `a@b.c` 등) 제외한다.
+ * - URL·패키지(`@scope/pkg`)·비-`.md` 경로 토큰은 버린다(isImportablePathToken).
  * - 펜스 코드 블록(``` 또는 ~~~) 내부와 인라인 코드(백틱) 안은 제외한다.
  * - 반환 값은 `@`를 제외한 토큰이며, 같은 토큰은 한 번만(순서 유지).
  */
@@ -78,7 +75,7 @@ export function extractClaudeImports(text: string): string[] {
     const stripped = line.replace(/`[^`]*`/g, ' ');
     for (const match of stripped.matchAll(/(^|\s)@(\S+)/g)) {
       const token = match[2] ?? '';
-      if (!isPathToken(token)) continue;
+      if (!isImportablePathToken(token)) continue;
       if (seen.has(token)) continue;
       seen.add(token);
       out.push(token);

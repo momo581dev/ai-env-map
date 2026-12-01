@@ -10,7 +10,7 @@ import type { Evidence, McpServerNode, McpTransport, OriginBadge, ScopeKind, Too
 import type { ScanContext } from '../context';
 import { mcpDeclId } from './ids';
 import { tildify, toDisplay } from './paths';
-import { keyNames, sanitizeArgs, sanitizeUrl } from './redact';
+import { keyNames, sanitizeArgs, sanitizeCommand, sanitizeUrl } from './redact';
 
 /** 어댑터가 설정 파일에서 뽑아낸 MCP 선언 한 개(원본 값 그대로). */
 export interface RawMcpDecl {
@@ -117,7 +117,7 @@ export function buildMcpDecl(raw: RawMcpDecl, ctx: ScanContext): McpServerNode {
     name: raw.name,
     transport,
     fingerprint: mcpFingerprint({ command, args, url: raw.url }, ctx),
-    ...(command !== undefined ? { command: tildify(command, ctx.home, ctx.homeReal) } : {}),
+    ...(command !== undefined ? { command: tildify(sanitizeCommand(command), ctx.home, ctx.homeReal) } : {}),
     ...(args.length > 0 ? { args: sanitizeArgs(args).map((a) => tildify(a, ctx.home, ctx.homeReal)) } : {}),
     ...(raw.url !== undefined && raw.url !== '' ? { url: sanitizeUrl(raw.url) } : {}),
     envKeys: keyNames(raw.env),

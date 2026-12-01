@@ -21,6 +21,7 @@ import type { AdapterOutput, ScanContext } from '../../context';
 import { toScanErrorCode } from '../../core/errors';
 import { classifyHookManager, detectOrcaHookRef } from '../../core/hooks';
 import { agentNodeId, hookNodeId, orchNodeId, toolNodeId } from '../../core/ids';
+import { canFollowImport } from '../../core/instruction-imports';
 import { readInstruction } from '../../core/instructions';
 import { buildMcpDecl } from '../../core/mcp';
 import { expandTilde, tildify, toDisplay } from '../../core/paths';
@@ -569,6 +570,8 @@ async function readInstructionChain(
   for (const imp of node.imports) {
     if (imp.resolved === undefined || imp.missing) continue;
     const childAbs = expandTilde(imp.resolved, ctx.home);
+    // 리뷰 H2: import 대상은 lstat으로 정규 파일이고 확장자가 .md일 때만 따라간다.
+    if (!(await canFollowImport(ctx.fs, childAbs))) continue;
     const child = await readInstructionChain(
       ctx,
       emitter,

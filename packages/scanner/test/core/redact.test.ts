@@ -36,14 +36,17 @@ describe('sanitizeArgs', () => {
 
   it('민감하지 않은 플래그는 건드리지 않는다', () => {
     expect(sanitizeArgs(['--secret', 'v', '--other', 'w'])).toEqual(['--secret', '<redacted>', '--other', 'w']);
-    expect(sanitizeArgs(['--keyboard=x'])).toEqual(['--keyboard=x']);
+    // 이름 패턴 규칙(리뷰 H1)에서 `--keyboard`는 `key` 키워드를 포함해
+    // 과잉 정제된다(허용). 민감 키워드가 없는 플래그는 그대로 둔다.
+    expect(sanitizeArgs(['--keyboard=x'])).toEqual(['--keyboard=<redacted>']);
+    expect(sanitizeArgs(['--port=8080'])).toEqual(['--port=8080']);
   });
 });
 
 describe('sanitizeUrl', () => {
   it('userinfo를 제거하고 query 값을 가린다(키는 유지)', () => {
     const out = sanitizeUrl('https://u:p@h.example/x?token=1&a=2');
-    expect(out).toBe('https://h.example/x?token=%3Credacted%3E&a=%3Credacted%3E');
+    expect(out).toBe('https://h.example/x?token=<redacted>&a=<redacted>');
     expect(out).not.toContain('u:p@');
     expect(out).not.toContain('u@');
     expect(out).not.toContain(':p@');
