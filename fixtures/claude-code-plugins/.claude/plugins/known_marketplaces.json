@@ -1,0 +1,8 @@
+{
+  "mkt": {
+    "source": {
+      "source": "github",
+      "repo": "example/mkt"
+    }
+  }
+}

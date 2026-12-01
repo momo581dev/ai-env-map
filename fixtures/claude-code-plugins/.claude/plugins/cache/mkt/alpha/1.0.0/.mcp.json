@@ -1,0 +1,14 @@
+{
+  "mcpServers": {
+    "alpha-mcp": {
+      "type": "http",
+      "url": "https://mcp.example.invalid/mcp",
+      "headers": {
+        "Authorization": "SECRET_SENTINEL_HDR"
+      },
+      "_meta": {
+        "note": "무시되는 메타 필드"
+      }
+    }
+  }
+}

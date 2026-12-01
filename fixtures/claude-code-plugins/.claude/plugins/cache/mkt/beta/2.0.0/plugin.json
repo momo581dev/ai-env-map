@@ -1,0 +1,6 @@
+{
+  "name": "beta",
+  "description": "루트 매니페스트와 커스텀 skill 경로를 검증하는 픽스처",
+  "version": "2.0.0",
+  "skills": "./my-skills"
+}

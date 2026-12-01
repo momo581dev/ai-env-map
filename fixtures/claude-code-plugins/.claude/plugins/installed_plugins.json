@@ -1,0 +1,18 @@
+{
+  "version": 2,
+  "plugins": {
+    "alpha@mkt": [
+      { "scope": "user", "installPath": "__HOME__/.claude/plugins/cache/mkt/alpha/1.0.0", "version": "1.0.0" }
+    ],
+    "beta@mkt": [
+      { "scope": "user", "installPath": "__HOME__/.claude/plugins/cache/mkt/beta/2.0.0", "version": "2.0.0" },
+      { "scope": "local", "projectPath": "__HOME__/projects/demo", "installPath": "__HOME__/.claude/plugins/cache/mkt/beta/2.0.0" }
+    ],
+    "gamma@mkt": [
+      { "scope": "user", "installPath": "__HOME__/.claude/plugins/cache/mkt/gamma/1.0.0", "version": "1.0.0" }
+    ],
+    "delta@mkt": [
+      { "scope": "local", "projectPath": "__HOME__/projects/other", "installPath": "__HOME__/.claude/plugins/cache/mkt/delta/9.9.9" }
+    ]
+  }
+}
