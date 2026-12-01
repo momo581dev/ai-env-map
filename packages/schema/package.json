@@ -1,0 +1,8 @@
+{
+  "name": "@ai-env/schema",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  }
+}
