@@ -26,3 +26,14 @@ export function expandTilde(p: string, home: string): string {
   if (p.startsWith('~/')) return home + p.slice(1);
   return p;
 }
+
+/** 경로 치환에 필요한 컨텍스트의 최소 필드. `ScanContext`와 구조적으로 호환된다. */
+export interface PathCtx {
+  home: string;
+  homeReal: string;
+}
+
+/** 절대경로를 `ScanContext` 기준 DisplayPath(`~/...`)로 바꾼다(tildify 위임). */
+export function toDisplay(abs: string, ctx: PathCtx): string {
+  return tildify(abs, ctx.home, ctx.homeReal);
+}
