@@ -1,0 +1,5 @@
+{
+  // 백업 파일. 어댑터는 이 파일을 열지 않는다(파일명을 정확히 지정해서만 연다).
+  "model": "acme/old",
+  "service": "SECRET_SENTINEL_BACKUP",
+}

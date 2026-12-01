@@ -1,0 +1,8 @@
+{
+  "mcp": {
+    "proj-mcp": {
+      "type": "remote",
+      "url": "https://proj.example.invalid/mcp"
+    }
+  }
+}

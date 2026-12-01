@@ -1,0 +1,5 @@
+{
+  // 임시 파일. 어댑터는 이 파일을 열지 않는다.
+  "model": "temp/unused",
+  "secret": "SECRET_SENTINEL_BACKUP"
+}
