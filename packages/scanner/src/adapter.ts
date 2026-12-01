@@ -21,6 +21,10 @@ export interface Adapter {
   id: ToolId;
   tier: Tier;
   displayName: string;
+  /** 어댑터 출력 종류. `orchestrator`(Orca)는 ToolNode 대신
+   * OrchestratorNode를 내놓고, 러너가 기본 ToolNode 생성을 건너뛴다.
+   * 명시하지 않으면 `tool`이다. */
+  kind?: 'tool' | 'orchestrator';
   /** 프로젝트 범위 재스캔을 지원하는지. */
   supportsProjectScope: boolean;
   detect(ctx: ScanContext): Promise<DetectResult>;

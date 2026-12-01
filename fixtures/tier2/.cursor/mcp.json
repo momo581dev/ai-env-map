@@ -1,0 +1,14 @@
+{
+  "mcpServers": {
+    "fs-tools": {
+      "command": "npx",
+      "args": ["-y", "fs-mcp-pkg"],
+      "env": { "API_KEY": "dummy" }
+    },
+    "web-docs": {
+      "type": "http",
+      "url": "https://mcp.example.invalid/docs",
+      "headers": { "Authorization": "SECRET_SENTINEL_HDR" }
+    }
+  }
+}

@@ -128,16 +128,21 @@ interface RunOpts {
  * 않는다(도달하지 못한 실패도 마지막 방어에서 ScanError로 바꾼다).
  */
 async function runAdapter(a: Adapter, ctx: ScanContext, opts: RunOpts): Promise<AdapterOutput> {
+  // 오케스트레이터 어댑터(Orca)는 ToolNode 대신 OrchestratorNode를 내놓는다.
+  // 기본 ToolNode 생성(미설치·오류·finalize)을 전부 건너뛴다.
+  const isOrchestrator = a.kind === 'orchestrator';
   try {
     let detect: DetectResult;
     try {
       detect = await withTimeout(a.detect(ctx), opts.timeoutMs);
     } catch (e) {
       const err = adapterError(a.id, isTimeout(e));
+      if (isOrchestrator) return { ...emptyOutput(), errors: [err] };
       return { ...emptyOutput(), nodes: [baseToolNode(a, 'error', [], [err])], errors: [err] };
     }
     if (!detect.installed) {
-      // 미설치: ToolNode 하나만 내보낸다.
+      // 미설치: 오케스트레이터는 아무것도(ToolNode 포함) 내보내지 않는다.
+      if (isOrchestrator) return emptyOutput();
       return { ...emptyOutput(), nodes: [baseToolNode(a, 'not-installed', [], [])] };
     }
     const roots = detect.roots.map((r) => toDisplay(r, ctx));
@@ -151,14 +156,18 @@ async function runAdapter(a: Adapter, ctx: ScanContext, opts: RunOpts): Promise<
         );
         out = mergeOutputs(globalOut, projectOut);
       }
+      // 오케스트레이터는 ToolNode 확정(finalizeToolNode)을 거치지 않는다.
+      if (isOrchestrator) return out;
       return finalizeToolNode(a, out, roots);
     } catch (e) {
       const err = adapterError(a.id, isTimeout(e));
+      if (isOrchestrator) return { ...emptyOutput(), errors: [err] };
       return { ...emptyOutput(), nodes: [baseToolNode(a, 'error', roots, [err])], errors: [err] };
     }
   } catch {
     // 도달하지 않는다(방어). 어댑터 ID만 알면 되므로 코드는 UNKNOWN으로 고정한다.
     const err = adapterError(a.id, false);
+    if (isOrchestrator) return { ...emptyOutput(), errors: [err] };
     return { ...emptyOutput(), nodes: [baseToolNode(a, 'error', [], [err])], errors: [err] };
   }
 }

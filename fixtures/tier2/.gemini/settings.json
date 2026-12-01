@@ -1,0 +1,8 @@
+{
+  "mcpServers": {
+    "local-a": {
+      "command": "npx",
+      "args": ["-y", "gemini-mcp"]
+    }
+  }
+}
