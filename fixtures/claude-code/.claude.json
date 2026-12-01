@@ -1,0 +1,34 @@
+{
+  "mcpServers": {
+    "stdio-one": {
+      "type": "stdio",
+      "command": "npx",
+      "args": ["-y", "@example/mcp-demo"],
+      "env": { "API_KEY": "dummy" }
+    },
+    "http-one": {
+      "type": "http",
+      "url": "https://mcp.example.invalid/stream",
+      "headers": { "Authorization": "SECRET_SENTINEL_HDR" }
+    }
+  },
+  "userID": "SECRET_SENTINEL_UID",
+  "oauthAccount": { "emailAddress": "user@example.invalid" },
+  "cachedFeatureFlags": { "newUi": true },
+  "projects": {
+    "__HOME__/projects/demo": {
+      "mcpServers": {
+        "local-only": {
+          "type": "stdio",
+          "command": "demo-local",
+          "args": ["--port", "9"]
+        }
+      },
+      "enabledMcpjsonServers": ["proj-mcp"],
+      "lastSessionFirstPrompt": "SECRET_SENTINEL_PROMPT"
+    },
+    "__HOME__/projects/gone": {
+      "enabledMcpjsonServers": []
+    }
+  }
+}

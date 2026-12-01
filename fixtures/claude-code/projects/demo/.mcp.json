@@ -1,0 +1,13 @@
+{
+  "mcpServers": {
+    "proj-mcp": {
+      "type": "stdio",
+      "command": "demo-proj",
+      "args": ["serve"]
+    },
+    "other-mcp": {
+      "type": "stdio",
+      "command": "demo-other"
+    }
+  }
+}

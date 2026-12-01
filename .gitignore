@@ -5,3 +5,6 @@ dist/
 coverage/
 packages/*/.tmp/
 .vite/
+# 사용자 전역 ignore(예: **/.claude)가 테스트 픽스처를 빼지 않도록 예외 처리
+!fixtures/**/.claude/
+!fixtures/**/.claude/settings.local.json
