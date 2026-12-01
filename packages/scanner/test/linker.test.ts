@@ -4,9 +4,14 @@
  */
 import { describe, expect, it } from 'vitest';
 import { link, warningId } from '@ai-env/scanner';
-import type { AdapterOutput, SafeFs, ScanContext } from '@ai-env/scanner';
+import type { AdapterOutput, SafeFs, ScanContext, ScopedOutput } from '@ai-env/scanner';
 import type { Edge, Occurrence, ScanError, SkillNode, ToolId, ToolNode, Warning } from '@ai-env/schema';
 import { edgeId } from '@ai-env/schema';
+
+/** link()의 새 시그니처에 맞춰 전역 scope로 감싼다. */
+function scoped(output: AdapterOutput): ScopedOutput {
+  return { scope: 'global', output };
+}
 
 function fakeFs(): SafeFs {
   const denied = { reason: '테스트 스텁에서는 읽지 않는다', code: 'DENIED' as const };
@@ -83,7 +88,7 @@ describe('link', () => {
       errors: [],
     };
 
-    const linked = await link([outA, outB], ctx);
+    const linked = await link([scoped(outA), scoped(outB)], ctx);
 
     expect(linked.nodes).toHaveLength(1);
     const node = linked.nodes[0] as SkillNode;
@@ -102,7 +107,7 @@ describe('link', () => {
       errors: [],
     };
 
-    const linked = await link([out], ctx);
+    const linked = await link([scoped(out)], ctx);
 
     expect(linked.edges.map((e) => e.id)).toEqual([
       edgeId('references', 'tool:claude-code', 'skill:~/skills/demo'),
@@ -134,7 +139,7 @@ describe('link', () => {
       errors: [],
     };
 
-    const linked = await link([outA, outB], ctx);
+    const linked = await link([scoped(outA), scoped(outB)], ctx);
 
     expect(linked.edges).toHaveLength(1);
     expect(linked.edges[0]?.id).toBe(edgeIdValue);
@@ -162,7 +167,7 @@ describe('link', () => {
       errors: [],
     };
 
-    const linked = await link([out], ctx);
+    const linked = await link([scoped(out)], ctx);
 
     const nodeA = linked.nodes.find((n) => n.id === 'skill:~/skills/a');
     const nodeB = linked.nodes.find((n) => n.id === 'skill:~/skills/b');
@@ -186,8 +191,8 @@ describe('link', () => {
       errors: [],
     };
 
-    expect(await link([out1, out2], ctx)).toEqual(await link([out2, out1], ctx));
-    expect((await link([out1, out2], ctx)).nodes.map((n) => n.id)).toEqual([
+    expect(await link([scoped(out1), scoped(out2)], ctx)).toEqual(await link([scoped(out2), scoped(out1)], ctx));
+    expect((await link([scoped(out1), scoped(out2)], ctx)).nodes.map((n) => n.id)).toEqual([
       'tool:claude-code',
       'tool:codex',
       'tool:opencode',
@@ -202,7 +207,7 @@ describe('link', () => {
     ];
     const out: AdapterOutput = { nodes: [], edges: [], warnings: [], errors };
 
-    const linked = await link([out], ctx);
+    const linked = await link([scoped(out)], ctx);
 
     expect(linked.errors.map((e) => `${e.adapter}|${e.path ?? ''}|${e.code}`)).toEqual([
       'claude-code|~/a.json|PARSE',

@@ -1,0 +1,9 @@
+{
+  "version": 2,
+  "plugins": {
+    "p@m": [
+      { "scope": "user", "installPath": "__HOME__/.claude/plugins/cache/m/p/1.0.0", "version": "1.0.0" },
+      { "scope": "local", "projectPath": "__HOME__/projects/demo", "installPath": "__HOME__/.claude/plugins/cache/m/p/1.0.0" }
+    ]
+  }
+}

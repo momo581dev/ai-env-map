@@ -7,7 +7,7 @@
  */
 import { describe, expect, it } from 'vitest';
 import { buildMcpDecl, link, mcpFingerprint, mcpFpId } from '@ai-env/scanner';
-import type { AdapterOutput, SafeFs, ScanContext } from '@ai-env/scanner';
+import type { AdapterOutput, SafeFs, ScanContext, ScopedOutput } from '@ai-env/scanner';
 import type { AnyNode, McpServerNode, ToolId, ToolNode } from '@ai-env/schema';
 import { edgeId } from '@ai-env/schema';
 
@@ -53,8 +53,8 @@ function makeTool(toolId: ToolId): ToolNode {
   };
 }
 
-function out(nodes: AnyNode[], edges: AdapterOutput['edges'] = []): AdapterOutput {
-  return { nodes, edges, warnings: [], errors: [] };
+function out(nodes: AnyNode[], edges: AdapterOutput['edges'] = []): ScopedOutput {
+  return { scope: 'global', output: { nodes, edges, warnings: [], errors: [] } };
 }
 
 describe('링커 MCP 지문 병합', () => {

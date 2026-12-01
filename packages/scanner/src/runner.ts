@@ -17,7 +17,7 @@ import { createSafeFs } from './core/safe-fs';
 import type { SafeFs } from './core/safe-fs';
 import { emptyOutput, mergeOutputs } from './core/merge';
 import { sanitizeResultPaths } from './core/final-guard';
-import { link } from './linker';
+import { link, type ScopedOutput } from './linker';
 import { defaultAdapters, dynamicAdapters, sharedScanners } from './registry';
 import type { Adapter, DetectResult, ScanScope } from './adapter';
 import type { DynamicAdapter } from './adapters/tier3';
@@ -126,49 +126,60 @@ interface RunOpts {
 /**
  * 어댑터 하나를 실행한다. 모든 예외를 내부에서 처리하므로 절대 reject하지
  * 않는다(도달하지 못한 실패도 마지막 방어에서 ScanError로 바꾼다).
+ *
+ * 출력은 scope 태깅 목록으로 돌려준다. 전역은 1개, 프로젝트 스캔을 돌렸으면
+ * 병합·확정된 출력(태그 global) 뒤에 프로젝트 출력을 별도로 붙인다. 프로젝트
+ * 출력은 링커의 프로젝트 겹침(overlay) 판정을 위한 것이고, 오류는 병합 출력에
+ * 이미 포함돼 있으므로 여기서는 비운다(중복 방지).
  */
-async function runAdapter(a: Adapter, ctx: ScanContext, opts: RunOpts): Promise<AdapterOutput> {
+async function runAdapter(a: Adapter, ctx: ScanContext, opts: RunOpts): Promise<ScopedOutput[]> {
   // 오케스트레이터 어댑터(Orca)는 ToolNode 대신 OrchestratorNode를 내놓는다.
   // 기본 ToolNode 생성(미설치·오류·finalize)을 전부 건너뛴다.
   const isOrchestrator = a.kind === 'orchestrator';
+  const scoped = (output: AdapterOutput): ScopedOutput[] => [{ scope: 'global', output }];
   try {
     let detect: DetectResult;
     try {
       detect = await withTimeout(a.detect(ctx), opts.timeoutMs);
     } catch (e) {
       const err = adapterError(a.id, isTimeout(e));
-      if (isOrchestrator) return { ...emptyOutput(), errors: [err] };
-      return { ...emptyOutput(), nodes: [baseToolNode(a, 'error', [], [err])], errors: [err] };
+      if (isOrchestrator) return scoped({ ...emptyOutput(), errors: [err] });
+      return scoped({ ...emptyOutput(), nodes: [baseToolNode(a, 'error', [], [err])], errors: [err] });
     }
     if (!detect.installed) {
       // 미설치: 오케스트레이터는 아무것도(ToolNode 포함) 내보내지 않는다.
-      if (isOrchestrator) return emptyOutput();
-      return { ...emptyOutput(), nodes: [baseToolNode(a, 'not-installed', [], [])] };
+      if (isOrchestrator) return [];
+      return scoped({ ...emptyOutput(), nodes: [baseToolNode(a, 'not-installed', [], [])] });
     }
     const roots = detect.roots.map((r) => toDisplay(r, ctx));
     try {
       const globalOut = await withTimeout(a.scan(ctx, { kind: 'global' }), opts.timeoutMs);
       let out = globalOut;
+      let projectOut: AdapterOutput | undefined;
       if (opts.projectPath !== undefined && a.supportsProjectScope) {
-        const projectOut = await withTimeout(
+        projectOut = await withTimeout(
           a.scan(ctx, { kind: 'project', projectPath: opts.projectPath }),
           opts.timeoutMs,
         );
         out = mergeOutputs(globalOut, projectOut);
       }
       // 오케스트레이터는 ToolNode 확정(finalizeToolNode)을 거치지 않는다.
-      if (isOrchestrator) return out;
-      return finalizeToolNode(a, out, roots);
+      const main = isOrchestrator ? out : finalizeToolNode(a, out, roots);
+      if (projectOut === undefined) return scoped(main);
+      return [
+        ...scoped(main),
+        { scope: 'project', output: { ...projectOut, errors: [] } },
+      ];
     } catch (e) {
       const err = adapterError(a.id, isTimeout(e));
-      if (isOrchestrator) return { ...emptyOutput(), errors: [err] };
-      return { ...emptyOutput(), nodes: [baseToolNode(a, 'error', roots, [err])], errors: [err] };
+      if (isOrchestrator) return scoped({ ...emptyOutput(), errors: [err] });
+      return scoped({ ...emptyOutput(), nodes: [baseToolNode(a, 'error', roots, [err])], errors: [err] });
     }
   } catch {
     // 도달하지 않는다(방어). 어댑터 ID만 알면 되므로 코드는 UNKNOWN으로 고정한다.
     const err = adapterError(a.id, false);
-    if (isOrchestrator) return { ...emptyOutput(), errors: [err] };
-    return { ...emptyOutput(), nodes: [baseToolNode(a, 'error', [], [err])], errors: [err] };
+    if (isOrchestrator) return scoped({ ...emptyOutput(), errors: [err] });
+    return scoped({ ...emptyOutput(), nodes: [baseToolNode(a, 'error', [], [err])], errors: [err] });
   }
 }
 
@@ -176,14 +187,14 @@ async function runAdapter(a: Adapter, ctx: ScanContext, opts: RunOpts): Promise<
  * 동적 어댑터(tier3 등)를 실행한다. detectAll 실패 시 어느 도구인지 알 수
  * 없어 pseudo ID(`tier3:unknown`)로 오류를 남긴다.
  */
-async function runDynamic(d: DynamicAdapter, ctx: ScanContext, opts: RunOpts): Promise<AdapterOutput[]> {
+async function runDynamic(d: DynamicAdapter, ctx: ScanContext, opts: RunOpts): Promise<ScopedOutput[]> {
   try {
     const found = await withTimeout(d.detectAll(ctx), opts.timeoutMs);
     const results = await Promise.all(found.map((a) => runAdapter(a, ctx, opts)));
-    return results;
+    return results.flat();
   } catch (e) {
     const err = adapterError('tier3:unknown', isTimeout(e));
-    return [{ ...emptyOutput(), errors: [err] }];
+    return [{ scope: 'global', output: { ...emptyOutput(), errors: [err] } }];
   }
 }
 
@@ -196,12 +207,12 @@ async function runShared(
   scan: (ctx: ScanContext, scope: ScanScope) => Promise<AdapterOutput>,
   ctx: ScanContext,
   opts: RunOpts,
-): Promise<AdapterOutput> {
+): Promise<ScopedOutput[]> {
   try {
-    return await withTimeout(scan(ctx, { kind: 'global' }), opts.timeoutMs);
+    return [{ scope: 'global', output: await withTimeout(scan(ctx, { kind: 'global' }), opts.timeoutMs) }];
   } catch (e) {
     const err = adapterError('shared', isTimeout(e));
-    return { ...emptyOutput(), errors: [err] };
+    return [{ scope: 'global', output: { ...emptyOutput(), errors: [err] } }];
   }
 }
 
@@ -226,18 +237,18 @@ export async function runScan(o: ScanOptions): Promise<ScanResult> {
   }
 
   const adapters = o.adapters ?? defaultAdapters();
-  const tasks: Promise<AdapterOutput | AdapterOutput[]>[] = [
+  const tasks: Promise<ScopedOutput[]>[] = [
     ...adapters.map((a) => runAdapter(a, ctx, opts)),
-    ...dynamicAdapters.flatMap((d) => runDynamic(d, ctx, opts)),
+    ...dynamicAdapters.map((d) => runDynamic(d, ctx, opts)),
     ...sharedScanners.map((s) => runShared(s, ctx, opts)),
   ];
   const settled = await Promise.allSettled(tasks);
 
-  const outputs: AdapterOutput[] = [];
+  const outputs: ScopedOutput[] = [];
   for (const r of settled) {
     // 각 실행 함수가 예외를 내부에서 처리하므로 rejected에 도달하지 않는다.
     if (r.status === 'fulfilled') {
-      outputs.push(...(Array.isArray(r.value) ? r.value : [r.value]));
+      outputs.push(...r.value);
     }
   }
 

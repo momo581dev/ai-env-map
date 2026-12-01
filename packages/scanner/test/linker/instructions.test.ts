@@ -9,7 +9,7 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { createSafeFs, link, readInstruction } from '@ai-env/scanner';
-import type { AdapterOutput, SafeFs, ScanContext } from '@ai-env/scanner';
+import type { SafeFs, ScanContext, ScopedOutput } from '@ai-env/scanner';
 import type { InstructionNode, ToolId } from '@ai-env/schema';
 import { edgeId } from '@ai-env/schema';
 
@@ -44,8 +44,8 @@ async function instrAt(homeDir: string, rel: string, role: InstructionNode['role
   return res.value;
 }
 
-function out(nodes: InstructionNode[]): AdapterOutput {
-  return { nodes, edges: [], warnings: [], errors: [] };
+function out(nodes: InstructionNode[]): ScopedOutput {
+  return { scope: 'global', output: { nodes, edges: [], warnings: [], errors: [] } };
 }
 
 const ORIGIN_ID = 'instr:~/.ai/AGENTS.md';

@@ -1,0 +1,15 @@
+{
+  "mcpServers": {
+    "shared-mcp": {
+      "type": "stdio",
+      "command": "npx",
+      "args": ["-y", "shared-pkg"],
+      "env": { "API_KEY": "dummy" }
+    },
+    "conflict": {
+      "type": "stdio",
+      "command": "npx",
+      "args": ["-y", "a"]
+    }
+  }
+}

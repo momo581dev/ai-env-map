@@ -1,0 +1,13 @@
+{
+  // opencode 전역 설정 픽스처 (주석 허용 확인용)
+  "mcp": {
+    "shared-mcp-oc": {
+      "type": "local",
+      "command": ["npx", "-y", "shared-pkg"],
+    },
+    "conflict": {
+      "type": "local",
+      "command": ["npx", "-y", "b", "--token", "SECRET_SENTINEL_ARG"],
+    },
+  },
+}

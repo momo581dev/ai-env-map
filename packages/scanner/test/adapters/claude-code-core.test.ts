@@ -110,7 +110,9 @@ describe('claudeCodeAdapter 전역 스캔', () => {
     expect(tool?.partial).toBe(false);
     expect(tool?.defaultModel).toBe('opus');
     expect(tool?.roots).toEqual(['~/.claude', '~/.claude.json']);
-    expect(tool?.counts).toEqual({ subagents: 2, skills: 2, mcp: 2, hooks: 4, instructions: 2 });
+    // 8b 링커: counts는 tool에서 직접 나가는 contains 엣지로 재계산된다.
+    // ~/.ai/AGENTS.md는 CLAUDE.md의 import(references)라 직접 contains가 없어 1개다.
+    expect(tool?.counts).toEqual({ subagents: 2, skills: 2, mcp: 2, hooks: 4, instructions: 1 });
     expect(result.errors).toHaveLength(0);
   });
 
@@ -319,14 +321,16 @@ describe('claudeCodeAdapter 프로젝트 스캔', () => {
     expect(projMd).toBeDefined();
     expect(projMd?.occurrences[0]?.badge).toBe('project');
 
-    // ToolNode는 전역에서 만든 것 하나(프로젝트에서 새로 만들지 않음)
+    // ToolNode는 전역에서 만든 것 하나(프로젝트에서 새로 만들지 않음).
     const tools = result.nodes.filter((n) => n.id === 'tool:claude-code');
     expect(tools).toHaveLength(1);
+    // counts는 8b 링커가 병합 그래프의 contains 엣지로 재계산하므로
+    // 전역+프로젝트 합산 값이다(전역 2/2/2/4/2 + 프로젝트 1/1/3/1).
     expect((tools[0] as ToolNode).counts).toEqual({
       subagents: 2,
-      skills: 2,
-      mcp: 2,
-      hooks: 4,
+      skills: 3,
+      mcp: 5,
+      hooks: 5,
       instructions: 2,
     });
 

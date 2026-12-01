@@ -1,0 +1,14 @@
+{
+  "enabledPlugins": {
+    "p@m": false
+  },
+  "hooks": {
+    "PostToolBatch": [
+      {
+        "hooks": [
+          { "type": "command", "command": "ORCA_AGENT_HOOK_PORT=1 ~/.orca/agent-hooks/claude-hook.sh" }
+        ]
+      }
+    ]
+  }
+}

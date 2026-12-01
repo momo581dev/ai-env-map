@@ -7,7 +7,7 @@
  */
 import { describe, expect, it } from 'vitest';
 import { link } from '@ai-env/scanner';
-import type { AdapterOutput, SafeFs, ScanContext } from '@ai-env/scanner';
+import type { SafeFs, ScanContext, ScopedOutput } from '@ai-env/scanner';
 import type { SkillNode, ToolId } from '@ai-env/schema';
 
 function fakeFs(): SafeFs {
@@ -48,8 +48,8 @@ function makeSkill(realPath: string, o: { frontmatterName?: string; tool?: ToolI
   };
 }
 
-function out(nodes: SkillNode[]): AdapterOutput {
-  return { nodes, edges: [], warnings: [], errors: [] };
+function out(nodes: SkillNode[]): ScopedOutput {
+  return { scope: 'global', output: { nodes, edges: [], warnings: [], errors: [] } };
 }
 
 describe('링커 skill 중복', () => {

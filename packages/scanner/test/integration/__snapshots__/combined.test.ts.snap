@@ -1,0 +1,1106 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`결합 통합(combined) > 결과 스냅샷(tmp 경로는 ~로 치환돼 결정적이다) 1`] = `
+{
+  "edges": [
+    {
+      "confidence": "confirmed",
+      "evidence": [
+        {
+          "file": "~/.agents/skills/shared-skill",
+        },
+      ],
+      "from": "store:~/.agents/skills",
+      "id": "contains:store:~/.agents/skills->skill:~/.agents/skills/shared-skill",
+      "kind": "contains",
+      "to": "skill:~/.agents/skills/shared-skill",
+    },
+    {
+      "confidence": "confirmed",
+      "evidence": [
+        {
+          "file": "~/.ai/AGENTS.md",
+        },
+      ],
+      "from": "store:~/.ai",
+      "id": "contains:store:~/.ai->instr:~/.ai/AGENTS.md",
+      "kind": "contains",
+      "to": "instr:~/.ai/AGENTS.md",
+    },
+    {
+      "confidence": "confirmed",
+      "evidence": [
+        {
+          "file": "~/.claude/settings.json",
+        },
+      ],
+      "from": "tool:claude-code",
+      "id": "contains:tool:claude-code->hook:claude-code:global:-:PostToolBatch:0",
+      "kind": "contains",
+      "to": "hook:claude-code:global:-:PostToolBatch:0",
+    },
+    {
+      "confidence": "confirmed",
+      "evidence": [
+        {
+          "file": "~/.claude/CLAUDE.md",
+        },
+      ],
+      "from": "tool:claude-code",
+      "id": "contains:tool:claude-code->instr:~/.claude/CLAUDE.md",
+      "kind": "contains",
+      "to": "instr:~/.claude/CLAUDE.md",
+    },
+    {
+      "confidence": "confirmed",
+      "evidence": [
+        {
+          "file": "~/.claude.json",
+        },
+      ],
+      "from": "tool:claude-code",
+      "id": "contains:tool:claude-code->mcp:fp:2de348a1abf2b514",
+      "kind": "contains",
+      "to": "mcp:fp:2de348a1abf2b514",
+    },
+    {
+      "confidence": "confirmed",
+      "evidence": [
+        {
+          "file": "~/.claude.json",
+        },
+      ],
+      "from": "tool:claude-code",
+      "id": "contains:tool:claude-code->mcp:fp:6eebef4ab9474c49",
+      "kind": "contains",
+      "to": "mcp:fp:6eebef4ab9474c49",
+    },
+    {
+      "confidence": "confirmed",
+      "evidence": [
+        {
+          "file": "~/.claude/plugins/installed_plugins.json",
+          "keyPath": "plugins["p@m"]",
+        },
+      ],
+      "from": "tool:claude-code",
+      "id": "contains:tool:claude-code->plugin:claude-code:p@m",
+      "kind": "contains",
+      "to": "plugin:claude-code:p@m",
+    },
+    {
+      "confidence": "confirmed",
+      "evidence": [
+        {
+          "file": "~/.claude/skills/dup",
+        },
+      ],
+      "from": "tool:claude-code",
+      "id": "contains:tool:claude-code->skill:~/.claude/skills/dup",
+      "kind": "contains",
+      "to": "skill:~/.claude/skills/dup",
+    },
+    {
+      "confidence": "confirmed",
+      "evidence": [
+        {
+          "file": "~/.codex/AGENTS.md",
+        },
+      ],
+      "from": "tool:codex",
+      "id": "contains:tool:codex->instr:~/.codex/AGENTS.md",
+      "kind": "contains",
+      "to": "instr:~/.codex/AGENTS.md",
+    },
+    {
+      "confidence": "confirmed",
+      "evidence": [
+        {
+          "file": "~/.gemini/GEMINI.md",
+        },
+      ],
+      "from": "tool:gemini",
+      "id": "contains:tool:gemini->instr:~/.gemini/GEMINI.md",
+      "kind": "contains",
+      "to": "instr:~/.gemini/GEMINI.md",
+    },
+    {
+      "confidence": "confirmed",
+      "evidence": [
+        {
+          "file": "~/.config/opencode/opencode.jsonc",
+          "keyPath": "mcp.conflict",
+        },
+      ],
+      "from": "tool:opencode",
+      "id": "contains:tool:opencode->mcp:fp:23e35ef942cc0a75",
+      "kind": "contains",
+      "to": "mcp:fp:23e35ef942cc0a75",
+    },
+    {
+      "confidence": "confirmed",
+      "evidence": [
+        {
+          "file": "~/.config/opencode/opencode.jsonc",
+          "keyPath": "mcp.shared-mcp-oc",
+        },
+      ],
+      "from": "tool:opencode",
+      "id": "contains:tool:opencode->mcp:fp:2de348a1abf2b514",
+      "kind": "contains",
+      "to": "mcp:fp:2de348a1abf2b514",
+    },
+    {
+      "confidence": "confirmed",
+      "evidence": [
+        {
+          "file": "~/.config/opencode/skills/dup",
+        },
+      ],
+      "from": "tool:opencode",
+      "id": "contains:tool:opencode->skill:~/.config/opencode/skills/dup",
+      "kind": "contains",
+      "to": "skill:~/.config/opencode/skills/dup",
+    },
+    {
+      "confidence": "inferred",
+      "detail": {
+        "copyStatus": "mismatch",
+      },
+      "evidence": [
+        {
+          "file": "~/.codex/AGENTS.md",
+        },
+        {
+          "file": "~/.ai/AGENTS.md",
+        },
+      ],
+      "from": "instr:~/.codex/AGENTS.md",
+      "id": "copiedFrom:instr:~/.codex/AGENTS.md->instr:~/.ai/AGENTS.md",
+      "kind": "copiedFrom",
+      "to": "instr:~/.ai/AGENTS.md",
+    },
+    {
+      "confidence": "inferred",
+      "detail": {
+        "copyStatus": "contains",
+      },
+      "evidence": [
+        {
+          "file": "~/.gemini/GEMINI.md",
+        },
+        {
+          "file": "~/.ai/AGENTS.md",
+        },
+      ],
+      "from": "instr:~/.gemini/GEMINI.md",
+      "id": "copiedFrom:instr:~/.gemini/GEMINI.md->instr:~/.ai/AGENTS.md",
+      "kind": "copiedFrom",
+      "to": "instr:~/.ai/AGENTS.md",
+    },
+    {
+      "confidence": "confirmed",
+      "evidence": [
+        {
+          "file": "~/.claude/settings.json",
+          "keyPath": "hooks.PostToolBatch[0]",
+          "line": 7,
+        },
+      ],
+      "from": "hook:claude-code:global:-:PostToolBatch:0",
+      "id": "hookedBy:hook:claude-code:global:-:PostToolBatch:0->orch:orca",
+      "kind": "hookedBy",
+      "to": "orch:orca",
+    },
+    {
+      "confidence": "confirmed",
+      "evidence": [
+        {
+          "file": "~/.claude/CLAUDE.md",
+        },
+      ],
+      "from": "instr:~/.claude/CLAUDE.md",
+      "id": "references:instr:~/.claude/CLAUDE.md->instr:~/.ai/AGENTS.md",
+      "kind": "references",
+      "to": "instr:~/.ai/AGENTS.md",
+    },
+  ],
+  "errors": [
+    {
+      "adapter": "claude-code",
+      "code": "ENOENT",
+      "path": "~/.claude/plugins/cache/m/p/1.0.0/skills",
+      "reason": "skills 디렉터리를 읽지 못했습니다 (파일이나 디렉터리가 없음)",
+    },
+    {
+      "adapter": "claude-code",
+      "code": "ENOENT",
+      "path": "~/.claude/plugins/cache/m/p/1.0.0/skills",
+      "reason": "skills 디렉터리를 읽지 못했습니다 (파일이나 디렉터리가 없음)",
+    },
+    {
+      "adapter": "codex",
+      "code": "ENOENT",
+      "path": "~/.codex/skills",
+      "reason": "skills 디렉터리를 읽지 못했습니다 (파일이나 디렉터리가 없음)",
+    },
+    {
+      "adapter": "gemini",
+      "code": "PARSE",
+      "column": 2,
+      "line": 1,
+      "path": "~/.gemini/settings.json",
+      "reason": "설정 파일을 해석하지 못했습니다",
+    },
+  ],
+  "generatedAt": "2026-01-01T00:00:00.000Z",
+  "nodes": [
+    {
+      "event": "PostToolBatch",
+      "handlerCount": 1,
+      "handlerTypes": [
+        "command",
+      ],
+      "id": "hook:claude-code:global:-:PostToolBatch:0",
+      "kind": "hook-group",
+      "managedBy": "orca",
+      "name": "PostToolBatch",
+      "occurrences": [
+        {
+          "badge": "global",
+          "evidence": [
+            {
+              "file": "~/.claude/settings.json",
+              "keyPath": "hooks.PostToolBatch[0]",
+              "line": 7,
+            },
+          ],
+          "path": {
+            "isSymlink": false,
+            "path": "~/.claude/settings.json",
+          },
+          "scope": "global",
+          "tool": "claude-code",
+        },
+      ],
+      "owner": "claude-code",
+      "warningIds": [],
+    },
+    {
+      "bytes": 92,
+      "id": "instr:~/.ai/AGENTS.md",
+      "imports": [],
+      "kind": "instruction",
+      "name": "AGENTS.md",
+      "normalizedSha256": "1be9e82b3928007db5ffe1d8eb7cb455376b5979005329bb3b916506e6f0a1cc",
+      "occurrences": [
+        {
+          "badge": "global",
+          "evidence": [
+            {
+              "file": "~/.ai/AGENTS.md",
+            },
+          ],
+          "path": {
+            "isSymlink": false,
+            "path": "~/.ai/AGENTS.md",
+            "realPath": "~/.ai/AGENTS.md",
+          },
+          "scope": "global",
+          "tool": "claude-code",
+        },
+        {
+          "badge": "shared",
+          "evidence": [
+            {
+              "file": "~/.ai/AGENTS.md",
+            },
+          ],
+          "path": {
+            "isSymlink": false,
+            "path": "~/.ai/AGENTS.md",
+            "realPath": "~/.ai/AGENTS.md",
+          },
+          "scope": "global",
+          "tool": "shared",
+        },
+      ],
+      "realPath": "~/.ai/AGENTS.md",
+      "role": "agents-md",
+      "sha256": "5c2804fe0ff76f565c5bafb37df8d3d23d6b8344ad67613e9f9e971966168adf",
+      "warningIds": [
+        "instruction-copy-mismatch:7dd23f738ce2",
+      ],
+    },
+    {
+      "bytes": 17,
+      "id": "instr:~/.claude/CLAUDE.md",
+      "imports": [
+        {
+          "raw": "~/.ai/AGENTS.md",
+          "resolved": "~/.ai/AGENTS.md",
+        },
+      ],
+      "kind": "instruction",
+      "name": "CLAUDE.md",
+      "normalizedSha256": "088366a129d1cd0425f26f84b6a7e0530a45f78404b4739781bc725ead64a2d5",
+      "occurrences": [
+        {
+          "badge": "global",
+          "evidence": [
+            {
+              "file": "~/.claude/CLAUDE.md",
+            },
+          ],
+          "path": {
+            "isSymlink": false,
+            "path": "~/.claude/CLAUDE.md",
+            "realPath": "~/.claude/CLAUDE.md",
+          },
+          "scope": "global",
+          "tool": "claude-code",
+        },
+      ],
+      "realPath": "~/.claude/CLAUDE.md",
+      "role": "claude-md",
+      "sha256": "267fcf9071619b12cd48ba6ec28afb2f072bbc4fcc6501fe79002902e4849ec1",
+      "warningIds": [],
+    },
+    {
+      "bytes": 95,
+      "id": "instr:~/.codex/AGENTS.md",
+      "imports": [],
+      "kind": "instruction",
+      "name": "AGENTS.md",
+      "normalizedSha256": "1e18cd639444b69625a8c05971ad0d0faf9d7d185de5caa7acab9fe0b9ca4ce1",
+      "occurrences": [
+        {
+          "badge": "global",
+          "evidence": [
+            {
+              "file": "~/.codex/AGENTS.md",
+            },
+          ],
+          "path": {
+            "isSymlink": false,
+            "path": "~/.codex/AGENTS.md",
+            "realPath": "~/.codex/AGENTS.md",
+          },
+          "scope": "global",
+          "tool": "codex",
+        },
+      ],
+      "realPath": "~/.codex/AGENTS.md",
+      "role": "agents-md",
+      "sha256": "f4350c89b840462beab0f7e7d47aacd6ad2067ba6a2a6b03b2a0e46120310fac",
+      "warningIds": [
+        "instruction-copy-mismatch:7dd23f738ce2",
+      ],
+    },
+    {
+      "bytes": 156,
+      "id": "instr:~/.gemini/GEMINI.md",
+      "imports": [],
+      "kind": "instruction",
+      "name": "GEMINI.md",
+      "normalizedSha256": "96cba378c40658f44be7ffdd76f40965e7fcb355c5b54b3bb54d6659ba43064b",
+      "occurrences": [
+        {
+          "badge": "global",
+          "evidence": [
+            {
+              "file": "~/.gemini/GEMINI.md",
+            },
+          ],
+          "path": {
+            "isSymlink": false,
+            "path": "~/.gemini/GEMINI.md",
+            "realPath": "~/.gemini/GEMINI.md",
+          },
+          "scope": "global",
+          "tool": "gemini",
+        },
+      ],
+      "realPath": "~/.gemini/GEMINI.md",
+      "role": "gemini-md",
+      "sha256": "d1c3b35ed1a82c1a90f230d9b79d91252efe4b9ba76d8edd99180277a14971e4",
+      "warningIds": [],
+    },
+    {
+      "aliases": [],
+      "args": [
+        "-y",
+        "b",
+        "--token",
+        "<redacted>",
+      ],
+      "command": "npx",
+      "envKeys": [],
+      "fingerprint": "23e35ef942cc0a75",
+      "headerKeys": [],
+      "id": "mcp:fp:23e35ef942cc0a75",
+      "kind": "mcp-server",
+      "name": "conflict",
+      "occurrences": [
+        {
+          "badge": "global",
+          "evidence": [
+            {
+              "file": "~/.config/opencode/opencode.jsonc",
+              "keyPath": "mcp.conflict",
+              "line": 8,
+            },
+          ],
+          "path": {
+            "isSymlink": false,
+            "path": "~/.config/opencode/opencode.jsonc",
+          },
+          "scope": "global",
+          "tool": "opencode",
+        },
+      ],
+      "transport": "stdio",
+      "warningIds": [
+        "mcp-name-conflict:3958757f1fd0",
+      ],
+    },
+    {
+      "aliases": [
+        "shared-mcp-oc",
+      ],
+      "args": [
+        "-y",
+        "shared-pkg",
+      ],
+      "command": "npx",
+      "envKeys": [
+        "API_KEY",
+      ],
+      "fingerprint": "2de348a1abf2b514",
+      "headerKeys": [],
+      "id": "mcp:fp:2de348a1abf2b514",
+      "kind": "mcp-server",
+      "name": "shared-mcp",
+      "occurrences": [
+        {
+          "badge": "global",
+          "evidence": [
+            {
+              "file": "~/.claude.json",
+              "keyPath": "mcpServers.shared-mcp",
+            },
+          ],
+          "path": {
+            "isSymlink": false,
+            "path": "~/.claude.json",
+          },
+          "scope": "global",
+          "tool": "claude-code",
+        },
+        {
+          "badge": "global",
+          "evidence": [
+            {
+              "file": "~/.config/opencode/opencode.jsonc",
+              "keyPath": "mcp.shared-mcp-oc",
+              "line": 4,
+            },
+          ],
+          "path": {
+            "isSymlink": false,
+            "path": "~/.config/opencode/opencode.jsonc",
+          },
+          "scope": "global",
+          "tool": "opencode",
+        },
+      ],
+      "transport": "stdio",
+      "warningIds": [],
+    },
+    {
+      "aliases": [],
+      "args": [
+        "-y",
+        "a",
+      ],
+      "command": "npx",
+      "envKeys": [],
+      "fingerprint": "6eebef4ab9474c49",
+      "headerKeys": [],
+      "id": "mcp:fp:6eebef4ab9474c49",
+      "kind": "mcp-server",
+      "name": "conflict",
+      "occurrences": [
+        {
+          "badge": "global",
+          "evidence": [
+            {
+              "file": "~/.claude.json",
+              "keyPath": "mcpServers.conflict",
+            },
+          ],
+          "path": {
+            "isSymlink": false,
+            "path": "~/.claude.json",
+          },
+          "scope": "global",
+          "tool": "claude-code",
+        },
+      ],
+      "transport": "stdio",
+      "warningIds": [
+        "mcp-name-conflict:3958757f1fd0",
+      ],
+    },
+    {
+      "hookScripts": [
+        {
+          "path": {
+            "isSymlink": false,
+            "path": "~/.orca/agent-hooks/claude-hook.sh",
+          },
+          "target": "claude",
+        },
+        {
+          "path": {
+            "isSymlink": false,
+            "path": "~/.orca/agent-hooks/cursor-hook.sh",
+          },
+          "target": "cursor",
+        },
+      ],
+      "id": "orch:orca",
+      "kind": "orchestrator",
+      "name": "Orca",
+      "occurrences": [
+        {
+          "badge": "global",
+          "evidence": [
+            {
+              "file": "~/.orca",
+            },
+          ],
+          "path": {
+            "isSymlink": false,
+            "path": "~/.orca",
+          },
+          "scope": "global",
+          "tool": "orca",
+        },
+      ],
+      "orchestratorId": "orca",
+      "warningIds": [],
+    },
+    {
+      "description": "결합 픽스처 플러그인",
+      "enabled": true,
+      "id": "plugin:claude-code:p@m",
+      "installPath": {
+        "isSymlink": false,
+        "path": "~/.claude/plugins/cache/m/p/1.0.0",
+      },
+      "installScope": "user",
+      "kind": "plugin",
+      "manifest": {
+        "location": ".claude-plugin",
+        "path": "~/.claude/plugins/cache/m/p/1.0.0/.claude-plugin/plugin.json",
+      },
+      "marketplace": "m",
+      "name": "p",
+      "occurrences": [
+        {
+          "badge": "global",
+          "evidence": [
+            {
+              "file": "~/.claude/plugins/installed_plugins.json",
+              "keyPath": "plugins["p@m"]",
+            },
+          ],
+          "path": {
+            "isSymlink": false,
+            "path": "~/.claude/plugins/installed_plugins.json",
+          },
+          "scope": "global",
+          "tool": "claude-code",
+        },
+        {
+          "badge": "project-local",
+          "evidence": [
+            {
+              "file": "~/.claude/plugins/installed_plugins.json",
+              "keyPath": "plugins["p@m"]",
+            },
+          ],
+          "path": {
+            "isSymlink": false,
+            "path": "~/.claude/plugins/installed_plugins.json",
+          },
+          "scope": "project",
+          "tool": "claude-code",
+        },
+      ],
+      "otherCachedVersions": [],
+      "owner": "claude-code",
+      "pluginKey": "p@m",
+      "version": "1.0.0",
+      "warningIds": [],
+    },
+    {
+      "description": "공유 저장소 skill 픽스처",
+      "dirName": "shared-skill",
+      "frontmatterName": "shared-skill",
+      "hidden": false,
+      "id": "skill:~/.agents/skills/shared-skill",
+      "kind": "skill",
+      "name": "shared-skill",
+      "occurrences": [
+        {
+          "badge": "shared",
+          "evidence": [
+            {
+              "file": "~/.agents/skills/shared-skill",
+            },
+          ],
+          "path": {
+            "isSymlink": false,
+            "path": "~/.agents/skills/shared-skill",
+            "realPath": "~/.agents/skills/shared-skill",
+          },
+          "scope": "global",
+          "tool": "shared",
+        },
+      ],
+      "realPath": "~/.agents/skills/shared-skill",
+      "warningIds": [],
+    },
+    {
+      "description": "claude-code 쪽 dup skill이다",
+      "dirName": "dup",
+      "frontmatterName": "dup",
+      "hidden": false,
+      "id": "skill:~/.claude/skills/dup",
+      "kind": "skill",
+      "name": "dup",
+      "occurrences": [
+        {
+          "badge": "global",
+          "evidence": [
+            {
+              "file": "~/.claude/skills/dup",
+            },
+          ],
+          "path": {
+            "isSymlink": false,
+            "path": "~/.claude/skills/dup",
+            "realPath": "~/.claude/skills/dup",
+          },
+          "scope": "global",
+          "tool": "claude-code",
+        },
+      ],
+      "realPath": "~/.claude/skills/dup",
+      "warningIds": [
+        "skill-duplicate:512aa20f3257",
+      ],
+    },
+    {
+      "description": "opencode 쪽 dup skill이다",
+      "dirName": "dup",
+      "frontmatterName": "dup",
+      "hidden": false,
+      "id": "skill:~/.config/opencode/skills/dup",
+      "kind": "skill",
+      "name": "dup",
+      "occurrences": [
+        {
+          "badge": "global",
+          "evidence": [
+            {
+              "file": "~/.config/opencode/skills/dup",
+            },
+          ],
+          "path": {
+            "isSymlink": false,
+            "path": "~/.config/opencode/skills/dup",
+            "realPath": "~/.config/opencode/skills/dup",
+          },
+          "scope": "global",
+          "tool": "opencode",
+        },
+      ],
+      "realPath": "~/.config/opencode/skills/dup",
+      "warningIds": [
+        "skill-duplicate:512aa20f3257",
+      ],
+    },
+    {
+      "id": "store:~/.agents/skills",
+      "kind": "shared-store",
+      "name": "공유 skill 저장소",
+      "occurrences": [
+        {
+          "badge": "shared",
+          "evidence": [
+            {
+              "file": "~/.agents/skills",
+            },
+          ],
+          "path": {
+            "isSymlink": false,
+            "path": "~/.agents/skills",
+            "realPath": "~/.agents/skills",
+          },
+          "scope": "global",
+          "tool": "shared",
+        },
+      ],
+      "root": {
+        "isSymlink": false,
+        "path": "~/.agents/skills",
+        "realPath": "~/.agents/skills",
+      },
+      "storeKind": "skills",
+      "warningIds": [],
+    },
+    {
+      "id": "store:~/.ai",
+      "kind": "shared-store",
+      "name": "공유 지침",
+      "occurrences": [
+        {
+          "badge": "shared",
+          "evidence": [
+            {
+              "file": "~/.ai",
+            },
+          ],
+          "path": {
+            "isSymlink": false,
+            "path": "~/.ai",
+            "realPath": "~/.ai",
+          },
+          "scope": "global",
+          "tool": "shared",
+        },
+      ],
+      "root": {
+        "isSymlink": false,
+        "path": "~/.ai",
+        "realPath": "~/.ai",
+      },
+      "storeKind": "instructions",
+      "warningIds": [],
+    },
+    {
+      "counts": {},
+      "errors": [],
+      "id": "tool:antigravity",
+      "kind": "tool",
+      "name": "Antigravity",
+      "occurrences": [],
+      "partial": false,
+      "roots": [],
+      "status": "not-installed",
+      "tier": 2,
+      "toolId": "antigravity",
+      "warningIds": [],
+    },
+    {
+      "counts": {
+        "hooks": 1,
+        "instructions": 1,
+        "mcp": 2,
+        "plugins": 1,
+        "skills": 1,
+      },
+      "errors": [
+        {
+          "adapter": "claude-code",
+          "code": "ENOENT",
+          "path": "~/.claude/plugins/cache/m/p/1.0.0/skills",
+          "reason": "skills 디렉터리를 읽지 못했습니다 (파일이나 디렉터리가 없음)",
+        },
+      ],
+      "id": "tool:claude-code",
+      "kind": "tool",
+      "name": "Claude Code",
+      "occurrences": [],
+      "partial": true,
+      "roots": [
+        "~/.claude",
+        "~/.claude.json",
+      ],
+      "status": "installed",
+      "tier": 1,
+      "toolId": "claude-code",
+      "warningIds": [],
+    },
+    {
+      "counts": {},
+      "errors": [],
+      "id": "tool:claude-desktop",
+      "kind": "tool",
+      "name": "Claude Desktop",
+      "occurrences": [],
+      "partial": false,
+      "roots": [],
+      "status": "not-installed",
+      "tier": 2,
+      "toolId": "claude-desktop",
+      "warningIds": [],
+    },
+    {
+      "counts": {
+        "instructions": 1,
+      },
+      "defaultModel": "gpt-5.1-codex",
+      "errors": [
+        {
+          "adapter": "codex",
+          "code": "ENOENT",
+          "path": "~/.codex/skills",
+          "reason": "skills 디렉터리를 읽지 못했습니다 (파일이나 디렉터리가 없음)",
+        },
+      ],
+      "id": "tool:codex",
+      "kind": "tool",
+      "name": "Codex CLI",
+      "occurrences": [
+        {
+          "badge": "global",
+          "evidence": [
+            {
+              "file": "~/.codex/config.toml",
+            },
+          ],
+          "path": {
+            "isSymlink": false,
+            "path": "~/.codex",
+          },
+          "scope": "global",
+          "tool": "codex",
+        },
+      ],
+      "partial": true,
+      "roots": [
+        "~/.codex",
+      ],
+      "status": "installed",
+      "tier": 1,
+      "toolId": "codex",
+      "warningIds": [],
+    },
+    {
+      "counts": {},
+      "errors": [],
+      "id": "tool:cursor",
+      "kind": "tool",
+      "name": "Cursor",
+      "occurrences": [],
+      "partial": false,
+      "roots": [],
+      "status": "not-installed",
+      "tier": 2,
+      "toolId": "cursor",
+      "warningIds": [],
+    },
+    {
+      "counts": {
+        "instructions": 1,
+      },
+      "errors": [
+        {
+          "adapter": "gemini",
+          "code": "PARSE",
+          "column": 2,
+          "line": 1,
+          "path": "~/.gemini/settings.json",
+          "reason": "설정 파일을 해석하지 못했습니다",
+        },
+      ],
+      "id": "tool:gemini",
+      "kind": "tool",
+      "name": "Gemini",
+      "occurrences": [
+        {
+          "badge": "global",
+          "evidence": [
+            {
+              "file": "~/.gemini",
+            },
+          ],
+          "path": {
+            "isSymlink": false,
+            "path": "~/.gemini",
+          },
+          "scope": "global",
+          "tool": "gemini",
+        },
+      ],
+      "partial": true,
+      "roots": [
+        "~/.gemini",
+      ],
+      "status": "installed",
+      "tier": 2,
+      "toolId": "gemini",
+      "warningIds": [
+        "parse-error:84672cdeb53a",
+      ],
+    },
+    {
+      "counts": {
+        "mcp": 2,
+        "skills": 1,
+      },
+      "errors": [],
+      "id": "tool:opencode",
+      "kind": "tool",
+      "name": "opencode",
+      "occurrences": [
+        {
+          "badge": "global",
+          "evidence": [
+            {
+              "file": "~/.config/opencode/opencode.jsonc",
+            },
+          ],
+          "path": {
+            "isSymlink": false,
+            "path": "~/.config/opencode",
+          },
+          "scope": "global",
+          "tool": "opencode",
+        },
+      ],
+      "partial": false,
+      "roots": [
+        "~/.config/opencode",
+      ],
+      "status": "installed",
+      "tier": 1,
+      "toolId": "opencode",
+      "warningIds": [],
+    },
+    {
+      "counts": {},
+      "errors": [],
+      "id": "tool:vscode",
+      "kind": "tool",
+      "name": "VS Code",
+      "occurrences": [],
+      "partial": false,
+      "roots": [],
+      "status": "not-installed",
+      "tier": 2,
+      "toolId": "vscode",
+      "warningIds": [],
+    },
+  ],
+  "platform": "darwin",
+  "scanner": {
+    "version": "0.1.0",
+  },
+  "schemaVersion": 1,
+  "scope": {
+    "kind": "project",
+    "path": "~/projects/demo",
+  },
+  "stats": {
+    "edges": 17,
+    "nodes": 23,
+    "tools": {
+      "error": 0,
+      "installed": 4,
+      "notInstalled": 4,
+    },
+    "warnings": 5,
+  },
+  "warnings": [
+    {
+      "evidence": [
+        {
+          "file": "~/.claude/skills/broken",
+        },
+      ],
+      "id": "broken-symlink:21ad05fb8193",
+      "kind": "broken-symlink",
+      "message": "끊어진 symlink: ~/.claude/skills/broken",
+      "nodeIds": [],
+      "severity": "warning",
+    },
+    {
+      "evidence": [
+        {
+          "file": "~/.codex/AGENTS.md",
+        },
+        {
+          "file": "~/.ai/AGENTS.md",
+        },
+      ],
+      "id": "instruction-copy-mismatch:7dd23f738ce2",
+      "kind": "instruction-copy-mismatch",
+      "message": "~/.codex/AGENTS.md가 공유 지침과 내용이 다릅니다",
+      "nodeIds": [
+        "instr:~/.codex/AGENTS.md",
+        "instr:~/.ai/AGENTS.md",
+      ],
+      "severity": "warning",
+    },
+    {
+      "evidence": [
+        {
+          "file": "~/.config/opencode/opencode.jsonc",
+          "keyPath": "mcp.conflict",
+          "line": 8,
+        },
+        {
+          "file": "~/.claude.json",
+          "keyPath": "mcpServers.conflict",
+        },
+      ],
+      "id": "mcp-name-conflict:3958757f1fd0",
+      "kind": "mcp-name-conflict",
+      "message": "MCP 이름 'conflict'이 서로 다른 실행 설정으로 정의되어 있습니다",
+      "nodeIds": [
+        "mcp:fp:23e35ef942cc0a75",
+        "mcp:fp:6eebef4ab9474c49",
+      ],
+      "severity": "warning",
+    },
+    {
+      "evidence": [
+        {
+          "file": "~/.gemini/settings.json",
+          "line": 1,
+        },
+      ],
+      "id": "parse-error:84672cdeb53a",
+      "kind": "parse-error",
+      "message": "설정 파일을 해석하지 못했습니다: ~/.gemini/settings.json",
+      "nodeIds": [
+        "tool:gemini",
+      ],
+      "severity": "warning",
+    },
+    {
+      "evidence": [
+        {
+          "file": "~/.claude/skills/dup",
+        },
+        {
+          "file": "~/.config/opencode/skills/dup",
+        },
+      ],
+      "id": "skill-duplicate:512aa20f3257",
+      "kind": "skill-duplicate",
+      "message": "같은 이름의 skill 'dup'이 서로 다른 위치에 있습니다",
+      "nodeIds": [
+        "skill:~/.claude/skills/dup",
+        "skill:~/.config/opencode/skills/dup",
+      ],
+      "severity": "warning",
+    },
+  ],
+}
+`;
