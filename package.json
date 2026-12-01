@@ -7,7 +7,7 @@
     "node": ">=22.12"
   },
   "scripts": {
-    "typecheck": "tsc --noEmit -p packages/schema",
+    "typecheck": "tsc --noEmit -p packages/schema && tsc --noEmit -p packages/scanner",
     "test": "vitest run"
   },
   "devDependencies": {
