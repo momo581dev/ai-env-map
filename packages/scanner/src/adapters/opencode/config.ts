@@ -6,8 +6,9 @@
  *   `bun.lock`, `node_modules`, `backup/`은 절대 열지 않는다.
  * - 둘 다 있으면 둘 다 파싱하고 최상위 키는 jsonc 우선으로 합친다.
  *   동시 존재는 오류가 아니다(우선순위는 미확인 사항 I1).
- * - 읽는 키는 호출자가 화이트리스트(model, small_model, provider, instructions, mcp)로
- *   제한한다. 이 모듈은 파일 전체를 파싱해 value로 넘길 뿐 키를 걸러두지 않는다.
+ * - 읽는 키는 호출자가 화이트리스트(model, small_model, provider, instructions,
+ *   mcp, plugin)로 제한한다. 이 모듈은 파일 전체를 파싱해 value로 넘길 뿐
+ *   키를 걸러두지 않는다.
  * - ENOENT는 없음(오류 아님). 읽기 실패는 ScanError, 파싱 실패는 ScanError +
  *   parse-error 경고를 내고 계속 진행한다.
  */

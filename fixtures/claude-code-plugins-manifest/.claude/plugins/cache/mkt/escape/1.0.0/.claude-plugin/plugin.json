@@ -1,0 +1,9 @@
+{
+  "name": "escape",
+  "description": "루트 밖 경로와 번들 경로를 무시하는지 검증하는 픽스처 플러그인",
+  "version": "1.0.0",
+  "skills": ["../outside-skills", "/abs-skills", "./bundle.mcpb"],
+  "agents": "../../outside-agents",
+  "hooks": "../outside-hooks.json",
+  "mcpServers": "/abs-mcp.json"
+}

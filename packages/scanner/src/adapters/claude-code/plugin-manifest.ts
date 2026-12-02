@@ -1,10 +1,15 @@
 /**
- * 플러그인 매니페스트(plugin.json) 읽기.
+ * 플러그인 매니페스트(plugin.json) 읽기 — 필드별 규칙(3b 단계).
  *
  * - `.claude-plugin/plugin.json`을 먼저 보고, 없으면 루트 `plugin.json`을 본다.
  * - 매니페스트가 없어도 기본 dirs로 구성요소를 읽을 수 있다(location 'none').
- * - 매니페스트 필드가 상대경로 문자열이면 dirs를 그 값으로 대체하고,
- *   배열·객체면 기본값을 유지하며 formatNotes에 기록한다.
+ * - `skills`: 문자열·문자열 배열은 기본 skills/에 **추가**된다(dirs.skills 유지).
+ * - `commands`·`agents`: 문자열이면 기본 디렉터리를 **대체**한다.
+ * - `hooks`·`mcpServers`: 경로 문자열·인라인 객체·배열 모두 기본 파일과
+ *   **병합**된다(대체 아님).
+ * - 모든 경로는 플러그인 루트 기준 상대경로다. 절대경로·루트 밖(.. 탈출)은
+ *   무시하고, `.mcpb`/`.dxt` 번들은 열지 않고 formatNotes에 정보만 남긴다.
+ *   필드별 파싱 규칙은 plugin-manifest-fields.ts가 담당한다.
  */
 import { join } from 'node:path';
 import type { ScanContext } from '../../context';
@@ -12,36 +17,44 @@ import type { Emitter } from '../../core/emitter';
 import { toScanErrorCode } from '../../core/errors';
 import { parseJsonc } from '../../core/parsers';
 import { toDisplay } from '../../core/paths';
+import {
+  applyManifestFields,
+  DEFAULT_DIRS,
+  type ManifestDirs,
+  type ManifestSource,
+} from './plugin-manifest-fields';
+
+export type { ManifestSource };
 
 const ADAPTER_ID = 'claude-code';
 
 /** description 절단 상한(design.md 6절: 설명만 저장). */
 const MAX_DESCRIPTION = 500;
 
-/** 매니페스트가 지정하는 구성요소 상대경로. */
-export interface ManifestDirs {
-  skills: string;
-  agents: string;
-  hooks: string;
-  mcp: string;
+/** 매니페스트 파일 정보. 인라인 소스의 근거와 줄 번호 계산에 쓴다. */
+export interface ManifestFileRef {
+  abs: string;
+  display: string;
+  /** 인라인 소스의 jsoncLineOf 계산용 원문. 출력에는 남지 않는다. */
+  text: string;
 }
-
-/** 매니페스트 위치별 기본 상대경로. */
-export const DEFAULT_DIRS: ManifestDirs = {
-  skills: 'skills',
-  agents: 'agents',
-  hooks: 'hooks/hooks.json',
-  mcp: '.mcp.json',
-};
 
 export interface PluginManifest {
   location: '.claude-plugin' | 'root' | 'none';
   /** 매니페스트 파일의 DisplayPath. 없으면 생략. */
   path?: string;
+  /** 매니페스트 파일 정보. 인라인 hooks·mcpServers 근거에 사용. */
+  file?: ManifestFileRef;
   name?: string;
   description?: string;
   version?: string;
   dirs: ManifestDirs;
+  /** 기본 skills/에 추가할 skills 필드 경로(절대경로, 유효한 것만). */
+  extraSkills: string[];
+  /** hooks 필드 소스(기본 hooks.json과 병합). */
+  hooksSources: ManifestSource[];
+  /** mcpServers 필드 소스(기본 .mcp.json과 병합). */
+  mcpSources: ManifestSource[];
   formatNotes: string[];
 }
 
@@ -53,29 +66,15 @@ function asString(v: unknown): string | undefined {
   return typeof v === 'string' && v !== '' ? v : undefined;
 }
 
-/**
- * 매니페스트의 상대경로 문자열 필드를 dirs에 반영한다.
- * 배열·객체(또는 비어 있는 문자열)이면 기본값을 유지하고 formatNotes에 남긴다.
- */
-function applyDirField(dirs: ManifestDirs, notes: string[], data: Record<string, unknown>, field: keyof ManifestDirs, jsonKey: string): void {
-  const v = data[jsonKey];
-  if (typeof v === 'string' && v !== '') {
-    dirs[field] = v;
-    return;
-  }
-  if (v !== undefined) notes.push(`매니페스트 필드 형식 확인 필요: ${jsonKey}`);
-}
-
 interface ManifestFile {
   data: Record<string, unknown>;
+  abs: string;
   display: string;
+  text: string;
   location: '.claude-plugin' | 'root';
 }
 
-/**
- * 매니페스트 파일 하나를 읽고 JSONC로 파싱한다.
- * ENOENT는 undefined(오류 아님), 읽기·파싱 실패는 ScanError + parse-error 경고.
- */
+/** 매니페스트 파일 하나를 읽고 JSONC로 파싱한다. ENOENT는 undefined. */
 async function readAt(ctx: ScanContext, emitter: Emitter | undefined, abs: string, location: '.claude-plugin' | 'root'): Promise<ManifestFile | undefined> {
   const display = toDisplay(abs, ctx);
   const res = await ctx.fs.readText(abs);
@@ -94,36 +93,42 @@ async function readAt(ctx: ScanContext, emitter: Emitter | undefined, abs: strin
     return undefined;
   }
   if (!isRecord(parsed.value)) return undefined;
-  return { data: parsed.value, display, location };
+  return { data: parsed.value, abs, display, text: res.value, location };
 }
 
-/**
- * 플러그인 디렉터리의 매니페스트를 찾는다.
- * installPathAbs가 없으면 기본 dirs의 'none' 매니페스트를 돌려준다.
- */
+/** 빈 매니페스트(기본 dirs)를 만든다. */
+function emptyManifest(location: PluginManifest['location']): PluginManifest {
+  return { location, dirs: { ...DEFAULT_DIRS }, extraSkills: [], hooksSources: [], mcpSources: [], formatNotes: [] };
+}
+
+/** 플러그인 디렉터리의 매니페스트를 찾는다. installPathAbs가 없으면 기본 dirs의 'none'. */
 export async function readManifest(ctx: ScanContext, installPathAbs: string | undefined, emitter?: Emitter): Promise<PluginManifest> {
-  if (installPathAbs === undefined) return { location: 'none', dirs: { ...DEFAULT_DIRS }, formatNotes: [] };
+  if (installPathAbs === undefined) return emptyManifest('none');
   const found =
     (await readAt(ctx, emitter, join(installPathAbs, '.claude-plugin', 'plugin.json'), '.claude-plugin')) ??
     (await readAt(ctx, emitter, join(installPathAbs, 'plugin.json'), 'root'));
-  if (found === undefined) return { location: 'none', dirs: { ...DEFAULT_DIRS }, formatNotes: [] };
+  if (found === undefined) return emptyManifest('none');
 
   const dirs: ManifestDirs = { ...DEFAULT_DIRS };
   const notes: string[] = [];
-  applyDirField(dirs, notes, found.data, 'skills', 'skills');
-  applyDirField(dirs, notes, found.data, 'agents', 'agents');
-  applyDirField(dirs, notes, found.data, 'hooks', 'hooks');
-  applyDirField(dirs, notes, found.data, 'mcp', 'mcpServers');
+  const extraSkills: string[] = [];
+  const hooksSources: ManifestSource[] = [];
+  const mcpSources: ManifestSource[] = [];
+  applyManifestFields(dirs, notes, extraSkills, hooksSources, mcpSources, installPathAbs, found.data);
   const name = asString(found.data['name']);
   const version = asString(found.data['version']);
   const description = typeof found.data['description'] === 'string' ? found.data['description'].slice(0, MAX_DESCRIPTION) : undefined;
   return {
     location: found.location,
     path: found.display,
+    file: { abs: found.abs, display: found.display, text: found.text },
     ...(name !== undefined ? { name } : {}),
     ...(description !== undefined ? { description } : {}),
     ...(version !== undefined ? { version } : {}),
     dirs,
+    extraSkills,
+    hooksSources,
+    mcpSources,
     formatNotes: notes,
   };
 }

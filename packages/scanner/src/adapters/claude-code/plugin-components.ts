@@ -1,9 +1,10 @@
 /**
  * 플러그인 구성요소 수집 — skill·agents·commands 부분.
- * hooks·MCP 수집은 plugin-hooks-mcp.ts가 담당한다(150줄 이하 유지용 분리).
+ * hooks·MCP 수집은 plugin-hooks.ts·plugin-mcp.ts가 담당한다(150줄 이하 유지용 분리).
  *
  * - 읽기·파싱 실패는 ScanError + parse-error 경고, ENOENT는 정상(없음)이다.
- * - agents 본문은 저장·탐지하지 않는다(design.md 6절).
+ * - agents 본문은 저장·탐지하지 않는다(design.md 6절). .md 파일만 센다.
+ * - skills는 기본 skills/에 매니페스트 추가 경로를 더한다(3b).
  */
 import { basename, join } from 'node:path';
 import type { OriginBadge, ScopeKind } from '@ai-env/schema';
@@ -14,6 +15,7 @@ import { agentNodeId } from '../../core/ids';
 import { parseFrontmatter } from '../../core/parsers';
 import { toDisplay } from '../../core/paths';
 import { scanSkillsDir } from '../../core/skills';
+import type { PluginManifest } from './plugin-manifest';
 
 const ADAPTER_ID = 'claude-code';
 
@@ -25,8 +27,8 @@ export interface PluginCompArgs {
   pluginNodeId: string;
   pluginKey: string;
   installPathAbs: string;
-  /** 매니페스트가 정한 상대경로(기본값 포함). */
-  dirs: { skills: string; agents: string; hooks: string; mcp: string };
+  /** 매니페스트(기본 dirs·추가 skills·hooks/mcp 소스 포함). */
+  manifest: PluginManifest;
   scope: ScopeKind;
   badge: OriginBadge;
 }
@@ -51,29 +53,30 @@ export function linkPair(a: PluginCompArgs, to: string, file: string): void {
 }
 
 /**
- * 플러그인 skills/ 스캔. scanSkillsDir이 plugin → skill contains를 넣고,
- * 이 함수는 skill → plugin providedBy를 추가한다.
+ * 플러그인 skills 스캔. 기본 skills/에 매니페스트 추가 경로를 더한다.
+ * scanSkillsDir이 plugin → skill contains를 넣고, providedBy를 추가한다.
  */
 export async function collectSkills(a: PluginCompArgs): Promise<void> {
-  const out = await scanSkillsDir(a.ctx, join(a.installPathAbs, a.dirs.skills), {
-    owner: ADAPTER_ID,
-    ownerNodeId: a.pluginNodeId,
-    scope: a.scope,
-    badge: a.badge,
-    via: a.pluginKey,
-  });
-  mergeInto(a.emitter, out);
-  for (const node of out.nodes) {
-    const file = node.occurrences[0]?.path.path;
-    if (file !== undefined) {
-      a.emitter.addEdge({ kind: 'providedBy', from: node.id, to: a.pluginNodeId, confidence: 'confirmed', evidence: [{ file }] });
+  const dirs = [join(a.installPathAbs, a.manifest.dirs.skills), ...a.manifest.extraSkills];
+  for (const dirAbs of dirs) {
+    const out = await scanSkillsDir(a.ctx, dirAbs, {
+      owner: ADAPTER_ID,
+      ownerNodeId: a.pluginNodeId,
+      scope: a.scope,
+      badge: a.badge,
+      via: a.pluginKey,
+    });
+    mergeInto(a.emitter, out);
+    for (const node of out.nodes) {
+      const file = node.occurrences[0]?.path.path;
+      if (file !== undefined) a.emitter.addEdge({ kind: 'providedBy', from: node.id, to: a.pluginNodeId, confidence: 'confirmed', evidence: [{ file }] });
     }
   }
 }
 
 /** 플러그인 agents/*.md → SubagentNode. frontmatter 메타만 읽고 본문은 쓰지 않는다. */
 export async function collectAgents(a: PluginCompArgs): Promise<void> {
-  const dirAbs = join(a.installPathAbs, a.dirs.agents);
+  const dirAbs = join(a.installPathAbs, a.manifest.dirs.agents);
   const dirRes = await a.ctx.fs.readDir(dirAbs);
   if (!dirRes.ok) {
     if (dirRes.error.code !== 'ENOENT') {
@@ -138,9 +141,9 @@ export async function collectAgents(a: PluginCompArgs): Promise<void> {
   }
 }
 
-/** commands/ 안 .md 파일 수. 디렉터리가 없거나 읽지 못하면 undefined. */
+/** 매니페스트가 정한 commands 디렉터리 안 .md 파일 수. 없거나 읽지 못하면 undefined. */
 export async function countCommands(a: PluginCompArgs): Promise<number | undefined> {
-  const res = await a.ctx.fs.readDir(join(a.installPathAbs, 'commands'));
+  const res = await a.ctx.fs.readDir(join(a.installPathAbs, a.manifest.dirs.commands));
   if (!res.ok) return undefined;
   return res.value.filter((e) => (e.isFile || e.isSymlink) && e.name.endsWith('.md')).length;
 }

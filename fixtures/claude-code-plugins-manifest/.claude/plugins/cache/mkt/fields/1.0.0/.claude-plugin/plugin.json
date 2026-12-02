@@ -1,0 +1,10 @@
+{
+  "name": "fields",
+  "description": "매니페스트 필드별 규칙을 검증하는 픽스처 플러그인",
+  "version": "1.0.0",
+  "skills": ["./extra-skills", "more-skills"],
+  "commands": "./custom-commands",
+  "agents": "custom-agents",
+  "hooks": ["./extra-hooks/extra-hooks.json", { "PostToolUse": [ { "matcher": "Read", "hooks": [ { "type": "prompt" } ] } ] }],
+  "mcpServers": ["./extra-mcp.json", { "inline-mcp": { "command": "node", "args": ["inline-server.js", "--port", "8080"] } }]
+}

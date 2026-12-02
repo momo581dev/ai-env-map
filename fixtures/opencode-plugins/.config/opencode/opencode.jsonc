@@ -1,0 +1,7 @@
+{
+  // opencode 서버 플러그인 소스 판정 픽스처: npm 이름 + 디렉터리 파일 경로
+  "plugin": [
+    "@scope/oc-npm-plugin",
+    "./plugins/dir-file.js",
+  ],
+}

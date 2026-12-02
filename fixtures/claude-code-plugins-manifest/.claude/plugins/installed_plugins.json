@@ -1,0 +1,11 @@
+{
+  "version": 2,
+  "plugins": {
+    "fields@mkt": [
+      { "scope": "user", "installPath": "__HOME__/.claude/plugins/cache/mkt/fields/1.0.0", "version": "1.0.0" }
+    ],
+    "escape@mkt": [
+      { "scope": "user", "installPath": "__HOME__/.claude/plugins/cache/mkt/escape/1.0.0", "version": "1.0.0" }
+    ]
+  }
+}

@@ -1,0 +1,6 @@
+{
+  "enabledPlugins": {
+    "fields@mkt": true,
+    "escape@mkt": true
+  }
+}

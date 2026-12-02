@@ -12,7 +12,8 @@ import { createEmitter } from '../../core/emitter';
 import { pluginNodeId, toolNodeId } from '../../core/ids';
 import { toDisplay } from '../../core/paths';
 import { collectAgents, collectSkills, countCommands, type PluginCompArgs } from './plugin-components';
-import { collectHooks, collectMcp } from './plugin-hooks-mcp';
+import { collectHooks } from './plugin-hooks';
+import { collectMcp } from './plugin-mcp';
 import { readManifest } from './plugin-manifest';
 import { readInstalled, selectForScope } from './plugin-registry';
 import { emitProjectUserOverrides, readProjectEnabled } from './plugin-project';
@@ -106,11 +107,10 @@ export async function scanPlugins(ctx: ScanContext, scope: ScanScope): Promise<A
     // 설치 디렉터리가 있을 때만 구성요소를 읽는다. 개수는 노드를 만들기 전에 계산한다.
     let commandCount: number | undefined;
     if (installPathAbs !== undefined && link !== undefined && !link.broken && !link.loop) {
-      const compArgs: PluginCompArgs = { ctx, emitter, pluginNodeId: nodeId, pluginKey: entry.key, installPathAbs, dirs: manifest.dirs, scope: scope.kind, badge };
+      const compArgs: PluginCompArgs = { ctx, emitter, pluginNodeId: nodeId, pluginKey: entry.key, installPathAbs, manifest, scope: scope.kind, badge };
       commandCount = await countCommands(compArgs);
       await Promise.all([collectSkills(compArgs), collectAgents(compArgs), collectHooks(compArgs), collectMcp(compArgs)]);
     }
-
     const node: PluginNode = {
       id: nodeId,
       kind: 'plugin',

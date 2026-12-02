@@ -1,0 +1,12 @@
+{
+  "plugin": [
+    "file://__HOME__/.config/opencode/plugins/dir-file.js",
+    "tui-only.ts",
+    "tui-off.ts",
+    "tui-unknown.ts"
+  ],
+  "plugin_enabled": {
+    "tui-only.ts": true,
+    "tui-off.ts": false
+  }
+}

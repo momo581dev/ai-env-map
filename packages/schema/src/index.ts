@@ -209,6 +209,9 @@ export interface McpServerNode extends NodeBase<'mcp-server'> {
   aliases: string[];
 }
 
+/** 플러그인 실행 위치. 서버 프로세스 자동 로드='server', TUI 전용='tui'. */
+export type PluginKind = 'server' | 'tui';
+
 /** 플러그인 블록. */
 export interface PluginNode extends NodeBase<'plugin'> {
   owner: ToolId;
@@ -216,6 +219,8 @@ export interface PluginNode extends NodeBase<'plugin'> {
   marketplace?: string;
   marketplaceSource?: { source?: string; repo?: string };
   version?: string;
+  /** 플러그인 실행 위치. opencode 플러그인에서 서버/TUI를 구분한다. */
+  pluginKind?: PluginKind;
   installScope?: 'user' | 'project' | 'local';
   /** 활성 여부. 어느 설정에도 없으면 'unknown'(미지정). */
   enabled: boolean | 'unknown';

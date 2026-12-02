@@ -1,0 +1,5 @@
+{
+  "mcpServers": {
+    "path-mcp": { "url": "https://path-mcp.example.invalid/mcp" }
+  }
+}
