@@ -1,0 +1,73 @@
+/* 9a 단계 최소 스타일. 라이트/다크는 시스템 설정을 따른다(design.md 7절). */
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  color: #1f2328;
+  background: #f6f8fa;
+}
+
+@media (prefers-color-scheme: dark) {
+  body {
+    color: #e6edf3;
+    background: #0d1117;
+  }
+}
+
+.app {
+  max-width: 640px;
+  margin: 0 auto;
+  padding: 2rem 1rem;
+}
+
+.app h1 {
+  font-size: 1.25rem;
+}
+
+.stats div {
+  display: flex;
+  gap: 0.75rem;
+  margin: 0.25rem 0;
+}
+
+.stats dt {
+  flex: 0 0 4.5rem;
+  font-weight: 600;
+}
+
+.stats dd {
+  margin: 0;
+}
+
+.state {
+  color: #8b949e;
+}
+
+.state.error {
+  color: #cf222e;
+  font-weight: 600;
+}
+
+@media (prefers-color-scheme: dark) {
+  .state.error {
+    color: #f85149;
+  }
+}
+
+button {
+  padding: 0.4rem 1rem;
+  border-radius: 6px;
+  border: 1px solid rgba(128, 128, 128, 0.4);
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+
+button:disabled {
+  opacity: 0.5;
+  cursor: default;
+}

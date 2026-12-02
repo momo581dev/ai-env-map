@@ -1,0 +1,25 @@
+{
+  "name": "@ai-env/viewer",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build"
+  },
+  "dependencies": {
+    "@ai-env/schema": "*",
+    "@ai-env/scanner": "*",
+    "react": "^19.3.0",
+    "react-dom": "^19.3.0",
+    "@xyflow/react": "~12.12.1",
+    "elkjs": "^0.12.2"
+  },
+  "devDependencies": {
+    "vite": "^8.4.1",
+    "@vitejs/plugin-react": "^6.3.0",
+    "@types/react": "^19",
+    "@types/react-dom": "^19",
+    "tsx": "^4.23.15"
+  }
+}

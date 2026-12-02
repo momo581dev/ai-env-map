@@ -7,8 +7,9 @@
     "node": ">=22.12"
   },
   "scripts": {
-    "typecheck": "tsc --noEmit -p packages/schema && tsc --noEmit -p packages/scanner",
+    "typecheck": "tsc --noEmit -p packages/schema && tsc --noEmit -p packages/scanner && tsc --noEmit -p packages/viewer",
     "test": "vitest run",
+    "dev": "npm run dev -w @ai-env/viewer",
     "scan": "tsx packages/scanner/src/cli.ts"
   },
   "devDependencies": {
