@@ -1,11 +1,14 @@
 /**
- * React Flow 카드 보드(9b 단계, design.md 7절).
+ * React Flow 카드 보드(10단계, design.md 7절).
  *
  * - toFlow로 만든 그룹을 elkjs로 자동 배치한다(비동기).
  * - 저장된 드래그 위치가 있으면 elk 결과보다 우선한다.
- * - 드래그가 끝나면 위치를 localStorage에 저장하고, "배치 초기화"로 지운다.
+ * - 배치 결과가 적용되고 노드 측정이 끝나면 fitView로 화면을 맞춘다.
+ *   재스캔·필터 변경·배치 초기화 시 다시 맞추고, 드래그 직후에는 안 맞춘다.
+ * - 컨테이너 실측이 끝난 뒤 React Flow를 렌더해 첫 렌더 크기 경고를 없앤다.
+ * - 선택된 노드(카드 또는 블록)가 있으면 해당 그룹으로 카메라를 옮기고 하이라이트한다. "배치 초기화"는 보드 하단 우측에 둔다.
  */
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   Background,
   Controls,
@@ -13,7 +16,9 @@ import {
   ReactFlow,
   ReactFlowProvider,
   useEdgesState,
+  useNodesInitialized,
   useNodesState,
+  useReactFlow,
   type Edge,
   type Node,
 } from '@xyflow/react';
@@ -21,6 +26,8 @@ import type { ScanResult } from '@ai-env/schema';
 import { GroupCard, type GroupCardNode } from './graph/GroupCard';
 import { gridFallback, layoutGroups, type NodePosition } from './graph/layout';
 import { clearPositions, loadPositions, savePositions } from './graph/positions';
+import { SelectionProvider } from './graph/selection';
+import { useContainerReady } from './graph/useContainerReady';
 import { toFlow, type AggregatedEdge, type FlowGroup } from './graph/toFlow';
 
 const nodeTypes = { groupCard: GroupCard };
@@ -38,20 +45,22 @@ function toNodes(groups: readonly FlowGroup[], positions: Record<string, NodePos
 }
 
 function toEdge(e: AggregatedEdge): BoardEdge {
-  return {
-    id: e.id,
-    source: e.source,
-    target: e.target,
-    label: `${e.count}개`,
-    className: e.dashed ? 'edge-dashed' : 'edge-solid',
-  };
+  return { id: e.id, source: e.source, target: e.target, label: `${e.count}개`, className: e.dashed ? 'edge-dashed' : 'edge-solid' };
 }
 
-function BoardInner({ result }: { result: ScanResult }) {
+function BoardInner({ result, selectedNodeId, onSelect }: { result: ScanResult; selectedNodeId: string | null; onSelect: (nodeId: string) => void }) {
   const flow = useMemo(() => toFlow(result), [result]);
   const [nodes, setNodes, onNodesChange] = useNodesState<BoardNode>([]);
   const [edges, setEdges, onEdgesChange] = useEdgesState<BoardEdge>([]);
   const [layoutTick, setLayoutTick] = useState(0);
+  const [layoutVersion, setLayoutVersion] = useState(0);
+  const containerRef = useRef<HTMLDivElement | null>(null);
+  const containerReady = useContainerReady(containerRef);
+  const { fitView, setCenter, getZoom } = useReactFlow();
+  const nodesInitialized = useNodesInitialized();
+
+  // 선택 하이라이트는 렌더 시점에 붙여, 선택 변화가 elk 재배치를 유발하지 않게 한다.
+  const displayNodes = useMemo(() => nodes.map((n) => ({ ...n, selected: n.id === selectedNodeId })), [nodes, selectedNodeId]);
 
   useEffect(() => {
     setEdges(flow.edges.map(toEdge));
@@ -60,7 +69,9 @@ function BoardInner({ result }: { result: ScanResult }) {
   useEffect(() => {
     let alive = true;
     const apply = (positions: Record<string, NodePosition>) => {
-      if (alive) setNodes(toNodes(flow.groups, positions));
+      if (!alive) return;
+      setNodes(toNodes(flow.groups, positions));
+      setLayoutVersion((v) => v + 1);
     };
     layoutGroups(flow.groups, flow.edges)
       .then((elkPositions) => {
@@ -72,6 +83,23 @@ function BoardInner({ result }: { result: ScanResult }) {
       alive = false;
     };
   }, [flow, layoutTick, setNodes]);
+
+  // 배치 결과가 적용되고 노드 측정이 끝나면 카메라를 화면에 맞춘다(드래그에는 미적용).
+  useEffect(() => {
+    if (containerReady && nodesInitialized && layoutVersion > 0) {
+      void fitView({ padding: 0.15, maxZoom: 1.2 });
+    }
+  }, [containerReady, nodesInitialized, layoutVersion, fitView]);
+
+  // 선택된 노드(카드 또는 블록)의 소유 그룹으로 카메라를 옮긴다.
+  useEffect(() => {
+    if (selectedNodeId === null) return;
+    const group = flow.groups.find((g) => g.id === selectedNodeId || g.children.some((c) => c.id === selectedNodeId));
+    if (group === undefined) return;
+    const pos = nodes.find((n) => n.id === group.id)?.position;
+    if (pos === undefined) return;
+    void setCenter(pos.x + group.size.width / 2, pos.y + group.size.height / 2, { zoom: getZoom(), duration: 300 });
+  }, [selectedNodeId, flow, nodes, setCenter, getZoom]);
 
   const onNodeDragStop = useCallback(() => {
     const stored: Record<string, { x: number; y: number }> = {};
@@ -85,33 +113,37 @@ function BoardInner({ result }: { result: ScanResult }) {
   }, []);
 
   return (
-    <div className="board">
-      <ReactFlow
-        nodes={nodes}
-        edges={edges}
-        nodeTypes={nodeTypes}
-        onNodesChange={onNodesChange}
-        onEdgesChange={onEdgesChange}
-        onNodeDragStop={onNodeDragStop}
-        fitView
-        minZoom={0.2}
-      >
-        <Background />
-        <Controls />
-        <Panel position="top-right">
-          <button type="button" onClick={resetLayout}>
-            배치 초기화
-          </button>
-        </Panel>
-      </ReactFlow>
+    <div className="board" ref={containerRef}>
+      {containerReady && (
+        <ReactFlow
+          nodes={displayNodes}
+          edges={edges}
+          nodeTypes={nodeTypes}
+          onNodesChange={onNodesChange}
+          onEdgesChange={onEdgesChange}
+          onNodeDragStop={onNodeDragStop}
+          onNodeClick={(_, n) => onSelect(n.id)}
+          minZoom={0.1}
+        >
+          <Background />
+          <Controls />
+          <Panel position="bottom-right">
+            <button type="button" onClick={resetLayout}>
+              배치 초기화
+            </button>
+          </Panel>
+        </ReactFlow>
+      )}
     </div>
   );
 }
 
-export function Board({ result }: { result: ScanResult }) {
+export function Board({ result, selectedNodeId, onSelect }: { result: ScanResult; selectedNodeId: string | null; onSelect: (nodeId: string) => void }) {
   return (
     <ReactFlowProvider>
-      <BoardInner result={result} />
+      <SelectionProvider onSelect={onSelect}>
+        <BoardInner result={result} selectedNodeId={selectedNodeId} onSelect={onSelect} />
+      </SelectionProvider>
     </ReactFlowProvider>
   );
 }

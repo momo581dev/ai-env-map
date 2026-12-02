@@ -1,29 +1,31 @@
 /**
- * 그룹 카드 컴포넌트(9b 단계). 이모지 대신 kind별 색상 CSS 표식을 쓴다.
- * 블록은 종류별 접힘 목록(개수 라벨)으로 보여준다(design.md 7절).
+ * 그룹 카드 컴포넌트(10단계).
+ *
+ * - 카드는 접혀 있고, 헤더를 클릭하면 펼쳐져 블록(contains 항목) 목록이 보인다.
+ * - 카드·블록 클릭은 SelectionProvider의 onSelect로 노드를 선택한다(상세 패널).
+ * - selected가 true면 보드에서 해당 그룹을 하이라이트한다.
  */
-import { Handle, Position } from '@xyflow/react';
-import type { Node, NodeProps } from '@xyflow/react';
+import { useState } from 'react';
+import { Handle, Position, type Node, type NodeProps } from '@xyflow/react';
 import type { FlowGroup } from './toFlow';
+import { KIND_LABELS, ORIGIN_LABELS, TOOL_STATUS_LABELS } from './labels';
+import { useSelectNode } from './selection';
 
 export type GroupCardNode = Node<FlowGroup, 'groupCard'>;
 
-const STATUS_LABELS: Record<string, string> = {
-  'not-installed': '미설치',
-  error: '오류',
-};
+export function GroupCard({ data, selected }: NodeProps<GroupCardNode>) {
+  const [expanded, setExpanded] = useState(false);
+  const onSelect = useSelectNode();
+  const totalChildren = data.children.length;
 
-const ORIGIN_LABELS: Record<string, string> = {
-  global: '전역',
-  project: '프로젝트',
-  'project-local': '프로젝트 전용',
-  plugin: '플러그인',
-  shared: '공유',
-};
-
-export function GroupCard({ data }: NodeProps<GroupCardNode>) {
   return (
-    <div className={`group-card kind-${data.groupKind}`}>
+    <div
+      className={`group-card kind-${data.groupKind}${selected ? ' is-selected' : ''}`}
+      onClick={() => {
+        setExpanded((v) => !v);
+        onSelect(data.id);
+      }}
+    >
       <Handle type="target" position={Position.Top} isConnectable={false} />
       <div className="card-head">
         <span className={`card-marker marker-${data.groupKind}`} aria-hidden="true" />
@@ -32,7 +34,7 @@ export function GroupCard({ data }: NodeProps<GroupCardNode>) {
       </div>
       {data.status !== undefined && data.status !== 'installed' && (
         <span className={`badge badge-status status-${data.status}`}>
-          {STATUS_LABELS[data.status] ?? data.status}
+          {TOOL_STATUS_LABELS[data.status] ?? data.status}
         </span>
       )}
       {data.collapsedLabel !== undefined && <div className="card-collapsed">{data.collapsedLabel}</div>}
@@ -51,6 +53,26 @@ export function GroupCard({ data }: NodeProps<GroupCardNode>) {
             <li key={s.key}>
               <span className="section-label">{s.label}</span>
               <span className="section-count">{s.count}</span>
+            </li>
+          ))}
+        </ul>
+      )}
+      {expanded && totalChildren > 0 && (
+        <ul className="card-children">
+          {data.children.map((c) => (
+            <li key={c.id}>
+              <button
+                type="button"
+                className="child-row"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  onSelect(c.id);
+                }}
+              >
+                <span className={`kind-tag tag-${c.kind}`}>{KIND_LABELS[c.kind]}</span>
+                <span className="child-name">{c.name}</span>
+                {c.hasWarning && <span className="child-warn">경고</span>}
+              </button>
             </li>
           ))}
         </ul>
