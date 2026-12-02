@@ -6,7 +6,7 @@
  * 실제 홈은 절대 읽지 않는다. 만든 tmp 디렉터리는 afterAll에 전부 지운다.
  */
 import { afterAll } from 'vitest';
-import { cp, mkdir, mkdtemp, rm } from 'node:fs/promises';
+import { cp, mkdir, mkdtemp, rm, symlink, writeFile } from 'node:fs/promises';
 import { randomUUID } from 'node:crypto';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -39,4 +39,32 @@ export function makeSharedHome(): Promise<string> {
 /** fixtures/tier3 홈(dot 디렉터 자동 탐색 대상). */
 export function makeTier3Home(): Promise<string> {
   return makeHome('tier3');
+}
+
+/**
+ * fixtures/tier3-linked 홈 + 런타임 symlink(공유 저장소 링크 전용 Tier 3 도구).
+ *
+ * - symlink는 테스트 런타임에 만든다: `../../.agents/skills/<이름>`을 가리키는
+ *   형태로, skill 설치 도구가 일괄 생성한 실제 모습을 흉내 낸다.
+ * - .linka·.linkb: 루트가 skills/뿐이고 항목이 전부 공유 저장소 symlink('all').
+ *   .linka에는 무시 대상인 .DS_Store(루트·skills/)도 둔다.
+ * - .mixed: 루트에 config.json이 추가로 있고(symlink 1 + 실제 디렉터리 skill
+ *   gamma + 끊어진 symlink ghost) → 'some'.
+ * - .bare: 빈 skills/ → 'none'.
+ */
+export async function makeTier3LinkedHome(): Promise<string> {
+  const home = await makeHome('tier3-linked');
+  await mkdir(join(home, '.linka', 'skills'), { recursive: true });
+  await mkdir(join(home, '.linkb', 'skills'), { recursive: true });
+  await mkdir(join(home, '.bare', 'skills'), { recursive: true });
+  await writeFile(join(home, '.linka', '.DS_Store'), '');
+  await writeFile(join(home, '.linka', 'skills', '.DS_Store'), '');
+  const link = (dir: string, name: string) =>
+    symlink(join('..', '..', '.agents', 'skills', name), join(home, dir, 'skills', name));
+  await link('.linka', 'alpha');
+  await link('.linka', 'beta');
+  await link('.linkb', 'alpha');
+  await link('.mixed', 'alpha');
+  await link('.mixed', 'ghost');
+  return home;
 }

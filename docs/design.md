@@ -84,6 +84,12 @@ Orca 앱 데이터(IndexedDB)는 읽지 않는다.
 - 홈 1단계 dot 디렉터리 중 `skills/`가 있는 것을 자동 탐색한다. 이유: 범용 도구에 맞음. Tier 1·2 도구 루트(`~/.claude`, `~/.codex`, `~/.cursor`, `~/.gemini`)와 공유 저장소 루트(`~/.agents`, `~/.ai`)는 제외한다.
 - 개별 skill 노드는 만들지 않고 개수만 센다.
 - 결과는 "감지됨 · skill N개"로 접힌 목록에 표시한다.
+- 공유 링크 프로파일(`tier3Profile`, 도구 노드의 선택 필드). readDir·lstat·resolveLink만 쓰고 파일은 열지 않는다. `.DS_Store`는 무시한다.
+  - `onlySkillsDir`: 루트 1단계 항목이 `skills` 하나뿐인지. 항목 이름만 본다.
+  - `linkedToShared`: `skills/` 항목 중 공유 저장소(`~/.agents/skills`·`~/.ai/skills`의 realpath) 아래를 가리키는 symlink 비율. `all`(전부) / `some`(일부) / `none`(없음, 빈 `skills/` 포함). 끊어진·루프 symlink는 링크로 인정하지 않는다.
+  - `sharedStoreId`: `all`일 때만 채운다(`store:` 규칙 ID). 여러 저장소에 걸리면 ID 사전순 첫 값을 쓴다.
+- `all`이든 `some`이든 도구 → 공유 저장소 `linksTo` 엣지를 만든다. 저장소당 하나, 확정(confirmed), 근거는 링크된 항목 경로다.
+- 이유: skill 설치 도구는 여러 에이전트 폴더에 공유 저장소 symlink만 일괄로 만드는 경우가 많다. 이런 도구가 개별 카드로 보드를 채우는 문제를 줄이려고 프로파일을 남기고, viewer가 묶는다(7절 "묶음 카드").
 
 ### 공유 저장소 카드
 - `~/.agents/skills`: `.skill-lock.json`에 출처가 있다.
@@ -237,6 +243,16 @@ Orca 앱 데이터(IndexedDB)는 읽지 않는다.
 ### 카드
 - 기본은 접힌 상태이고, 섹션별 개수 배지를 보여준다. 예: Skills 23 · Agents 10 · MCP 3 · Plugins 10 · Hooks 16.
 - 펼치면 카테고리 폴더 또는 출처별로 그룹을 나눈다.
+
+### 묶음 카드 (Tier 3 공유 링크)
+- 대상: `onlySkillsDir`가 참이고 `linkedToShared`가 `all`인 Tier 3 도구. `some`·`none`이거나 루트에 `skills` 외 항목이 있으면 묶지 않고 개별 카드로 둔다.
+- 같은 `sharedStoreId`를 가진 대상 도구를 카드 하나로 묶는다. 제목은 "공유 skill 링크만 있는 도구 N개", 부제는 저장소 이름이다(저장소 노드가 없으면 저장소 ID).
+- 카드 ID는 `group:tier3-linked:<sharedStoreId>`로 결정적이다. 이유: 드래그 위치를 localStorage에 저장하므로 ID가 안정적이어야 한다.
+- 묶음 → 공유 저장소 선은 하나만 그리며, 개수 라벨은 묶인 도구 수다.
+- 상세 패널은 묶인 도구 목록(이름·skill 수·루트 경로)을 보여준다. 스캔 노드가 아니므로 일반 상세 패널 대신 전용 패널을 쓴다.
+- 필터 바의 "공유 링크 도구 묶기" 토글로 끄면 개별 카드로 돌아간다. 기본은 켬이고, 값은 localStorage에 저장한다. 저장·읽기가 실패하면 기본값으로 동작한다.
+- 상단 "도구 수"는 묶기 전 실제 도구 수를 그대로 쓴다.
+- 이유: 중복 카드로 보드가 가득 차는 문제를 줄이되, 토글로 개별 보기를 남겨 실제 구성을 확인할 수 있게 한다.
 
 ### 엣지
 - 도구 단위로 묶은 엣지 하나에 개수 라벨을 붙인다.

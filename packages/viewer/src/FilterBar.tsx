@@ -35,11 +35,13 @@ function CheckGroup({ items, checked, onToggle }: {
   );
 }
 
-export function FilterBar({ filter, onChange, kindChoices, toolChoices }: {
+export function FilterBar({ filter, onChange, kindChoices, toolChoices, groupTier3Links, onGroupTier3LinksChange }: {
   filter: NodeFilter;
   onChange: (f: NodeFilter) => void;
   kindChoices: KindChoice[];
   toolChoices: ToolChoice[];
+  groupTier3Links: boolean;
+  onGroupTier3LinksChange: (value: boolean) => void;
 }) {
   const [open, setOpen] = useState(false);
   const kinds = filter.kinds ?? [];
@@ -64,6 +66,14 @@ export function FilterBar({ filter, onChange, kindChoices, toolChoices }: {
           {open ? '필터 접기' : '필터 펼치기'}
         </button>
       </div>
+      <label className="check-item bundle-toggle">
+        <input
+          type="checkbox"
+          checked={groupTier3Links}
+          onChange={(e) => onGroupTier3LinksChange(e.target.checked)}
+        />
+        공유 링크 도구 묶기
+      </label>
       {open && (
         <>
           <div className="filter-row">

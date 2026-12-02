@@ -1,12 +1,10 @@
 /**
  * React Flow 카드 보드(10단계, design.md 7절).
  *
- * - toFlow로 만든 그룹을 elkjs로 자동 배치한다(비동기).
- * - 저장된 드래그 위치가 있으면 elk 결과보다 우선한다.
- * - 배치 결과가 적용되고 노드 측정이 끝나면 fitView로 화면을 맞춘다.
- *   재스캔·필터 변경·배치 초기화 시 다시 맞추고, 드래그 직후에는 안 맞춘다.
- * - 컨테이너 실측이 끝난 뒤 React Flow를 렌더해 첫 렌더 크기 경고를 없앤다.
- * - 선택된 노드(카드 또는 블록)가 있으면 해당 그룹으로 카메라를 옮기고 하이라이트한다. "배치 초기화"는 보드 하단 우측에 둔다.
+ * - toFlow로 만든 그룹을 elkjs로 자동 배치한다(비동기). 저장된 드래그 위치가
+ *   있으면 elk 결과보다 우선한다. 배치 적용·측정 완료 후 fitView(드래그 직후 제외).
+ * - 컨테이너 실측 후 React Flow 렌더. 선택 시 해당 그룹으로 카메라 이동·하이라이트.
+ *   "배치 초기화"는 보드 하단 우측. groupTier3Links 토글은 toFlow로 넘긴다.
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
@@ -48,8 +46,8 @@ function toEdge(e: AggregatedEdge): BoardEdge {
   return { id: e.id, source: e.source, target: e.target, label: `${e.count}개`, className: e.dashed ? 'edge-dashed' : 'edge-solid' };
 }
 
-function BoardInner({ result, selectedNodeId, onSelect }: { result: ScanResult; selectedNodeId: string | null; onSelect: (nodeId: string) => void }) {
-  const flow = useMemo(() => toFlow(result), [result]);
+function BoardInner({ result, selectedNodeId, onSelect, groupTier3Links }: { result: ScanResult; selectedNodeId: string | null; onSelect: (nodeId: string) => void; groupTier3Links: boolean }) {
+  const flow = useMemo(() => toFlow(result, { groupTier3Links }), [result, groupTier3Links]);
   const [nodes, setNodes, onNodesChange] = useNodesState<BoardNode>([]);
   const [edges, setEdges, onEdgesChange] = useEdgesState<BoardEdge>([]);
   const [layoutTick, setLayoutTick] = useState(0);
@@ -139,11 +137,11 @@ function BoardInner({ result, selectedNodeId, onSelect }: { result: ScanResult; 
   );
 }
 
-export function Board({ result, selectedNodeId, onSelect }: { result: ScanResult; selectedNodeId: string | null; onSelect: (nodeId: string) => void }) {
+export function Board({ result, selectedNodeId, onSelect, groupTier3Links }: { result: ScanResult; selectedNodeId: string | null; onSelect: (nodeId: string) => void; groupTier3Links: boolean }) {
   return (
     <ReactFlowProvider>
       <SelectionProvider onSelect={onSelect}>
-        <BoardInner result={result} selectedNodeId={selectedNodeId} onSelect={onSelect} />
+        <BoardInner result={result} selectedNodeId={selectedNodeId} onSelect={onSelect} groupTier3Links={groupTier3Links} />
       </SelectionProvider>
     </ReactFlowProvider>
   );

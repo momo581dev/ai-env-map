@@ -37,6 +37,7 @@ TypeScript npm workspaces 모노레포(Node `>=22.12`). 현재는 설계 단계�
 - 오케스트레이터: Orca(흔적 추론만, 앱 데이터 IndexedDB는 읽지 않음).
 - Tier 2(MCP·지침만): Cursor, Gemini/Antigravity, VS Code, Claude Desktop.
 - Tier 3: 홈 1단계 dot 디렉터리 중 `skills/`가 있는 것을 자동 탐색해 "감지됨 · skill N개"로 접어서 표시. Tier 1·2 도구 루트와 공유 저장소 루트는 제외.
+- Tier 3 공유 링크: `skills/` 항목이 공유 저장소 symlink면 도구 → 저장소 `linksTo`(confirmed). 루트가 `skills/`뿐이고 항목 전부가 링크된 도구는 viewer에서 저장소별 묶음 카드 하나로 접는다(필터 바 토글로 끔). 상세는 design.md 3·7절.
 - 공유 저장소: `~/.agents/skills`, `~/.ai/`(`~/.ai/skills`는 존재할 때만 표시).
 - 범위(scope): 기본 전역, 프로젝트 경로 지정 시 전역+프로젝트를 겹쳐 출처 배지로 구분. 전역 보기에서는 다른 프로젝트 전용(local) 플러그인을 숨긴다.
 

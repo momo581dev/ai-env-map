@@ -7,15 +7,19 @@
  * - 각 어댑터는 ToolNode 하나(계산: skills 개수)만 내놓는다. 개별 skill
  *   노드는 만들지 않고, `skills/` 안의 SKILL.md 외 파일은 열지 않는다
  *   (countSkills는 readDir·lstat만 쓴다).
+ * - tier3Profile(링크 프로파일)을 남기고, 공유 저장소로 링크된 항목이
+ *   있으면 도구 → 공유 저장소 linksTo 엣지(store당 하나, confirmed)를
+ *   만든다. 개수는 viewer가 기존 선 합치기 라벨로 센다.
  * - id·이름은 앞 점(`.`)을 제거한 디렉터리 이름이다. id 사전순 정렬.
  */
 import { join } from 'node:path';
-import type { ToolId, ToolNode } from '@ai-env/schema';
+import { edgeId, type ToolId, type ToolNode } from '@ai-env/schema';
 import type { Adapter, DetectResult, ScanScope } from '../../adapter';
 import type { AdapterOutput, ScanContext } from '../../context';
 import { toolNodeId } from '../../core/ids';
 import { toDisplay } from '../../core/paths';
 import { countSkills } from '../tier2/common';
+import { inspectTier3Profile } from './profile';
 
 export interface DynamicAdapter {
   id: 'tier3';
@@ -59,6 +63,7 @@ function makeTier3Adapter(dirAbs: string, dirName: string): Adapter {
     },
     async scan(ctx: ScanContext, _scope: ScanScope): Promise<AdapterOutput> {
       const count = await countSkills(ctx, skillsAbs);
+      const inspection = await inspectTier3Profile(ctx, dirAbs, skillsAbs);
       const rootDisplay = toDisplay(dirAbs, ctx);
       const toolNode: ToolNode = {
         id: toolNodeId(id),
@@ -70,6 +75,7 @@ function makeTier3Adapter(dirAbs: string, dirName: string): Adapter {
         partial: false,
         roots: [rootDisplay],
         counts: { skills: count },
+        tier3Profile: inspection.profile,
         errors: [],
         occurrences: [
           {
@@ -82,7 +88,19 @@ function makeTier3Adapter(dirAbs: string, dirName: string): Adapter {
         ],
         warningIds: [],
       };
-      return { nodes: [toolNode], edges: [], warnings: [], errors: [] };
+      // 도구 → 공유 저장소 linksTo(store당 하나). 같은 id 엣지는 emitter가
+      // 이미 병합하므로 여기서 중복 생성하지 않게 store별로 한 번만 만든다.
+      const edges = [...inspection.linkedStores.entries()]
+        .sort((a, b) => (a[0] < b[0] ? -1 : a[0] > b[0] ? 1 : 0))
+        .map(([storeId, files]) => ({
+          id: edgeId('linksTo', toolNode.id, storeId),
+          kind: 'linksTo' as const,
+          from: toolNode.id,
+          to: storeId,
+          confidence: 'confirmed' as const,
+          evidence: files.map((file) => ({ file })),
+        }));
+      return { nodes: [toolNode], edges, warnings: [], errors: [] };
     },
   };
 }

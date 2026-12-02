@@ -125,6 +125,20 @@ export type SectionKind =
   | 'instructions'
   | 'models';
 
+/**
+ * Tier 3 도구의 skill 링크 프로파일.
+ * skill 설치 도구가 일괄 생성한 "공유 저장소 symlink만 있는 도구"를
+ * 판별·묶는 근거다(readDir·lstat·resolveLink만 쓰고 파일을 열지 않는다).
+ */
+export interface Tier3Profile {
+  /** 도구 루트 1단계 항목이 `skills` 하나뿐인지(.DS_Store는 무시). */
+  onlySkillsDir: boolean;
+  /** skills/ 항목이 공유 저장소(`~/.agents/skills`·`~/.ai/skills`) 아래 symlink인지. */
+  linkedToShared: 'all' | 'some' | 'none';
+  /** linkedToShared가 'all'일 때 대상 공유 저장소 노드 ID(`store:` 규칙). */
+  sharedStoreId?: string;
+}
+
 /** Tier 1·2 도구 카드. */
 export interface ToolNode extends NodeBase<'tool'> {
   toolId: ToolId;
@@ -139,6 +153,8 @@ export interface ToolNode extends NodeBase<'tool'> {
   /** 기능 플래그. 값은 존재 여부만 저장한다. */
   features?: Record<string, boolean>;
   counts: Partial<Record<SectionKind, number>>;
+  /** Tier 3 도구의 skill 링크 프로파일(Tier 1·2는 항상 없다). */
+  tier3Profile?: Tier3Profile;
   errors: ScanError[];
 }
 

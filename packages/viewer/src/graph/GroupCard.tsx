@@ -2,6 +2,7 @@
  * 그룹 카드 컴포넌트(10단계).
  *
  * - 카드는 접혀 있고, 헤더를 클릭하면 펼쳐져 블록(contains 항목) 목록이 보인다.
+ * - 묶음 카드(bundleTools)는 펼치면 도구 이름과 skill 수 목록이 보인다.
  * - 카드·블록 클릭은 SelectionProvider의 onSelect로 노드를 선택한다(상세 패널).
  * - selected가 true면 보드에서 해당 그룹을 하이라이트한다.
  */
@@ -57,7 +58,27 @@ export function GroupCard({ data, selected }: NodeProps<GroupCardNode>) {
           ))}
         </ul>
       )}
-      {expanded && totalChildren > 0 && (
+      {expanded && data.bundleTools !== undefined && data.bundleTools.length > 0 && (
+        <ul className="card-children">
+          {data.bundleTools.map((t) => (
+            <li key={t.id}>
+              <button
+                type="button"
+                className="child-row"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  onSelect(t.id);
+                }}
+              >
+                <span className="kind-tag tag-tool">{KIND_LABELS.tool}</span>
+                <span className="child-name">{t.name}</span>
+                <span className="muted">skill {t.skills}개</span>
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
+      {expanded && totalChildren > 0 && data.bundleTools === undefined && (
         <ul className="card-children">
           {data.children.map((c) => (
             <li key={c.id}>

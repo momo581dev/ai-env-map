@@ -6,31 +6,11 @@
  *   근거 evidence(파일·줄), 연결된 경고.
  * - 비밀값은 스캔 단계에서 이미 버려졌으므로 표시용 추가 정제는 없다.
  * - 경로 옆 "파일 열기"(open -t)·"Finder에서 보기"(open -R) 버튼은
- *   POST /api/open으로 열린다(허용 경로 판정은 서버 몫).
+ *   POST /api/open으로 열린다(허용 경로 판정은 서버 몫, PathRow 공용).
  */
-import { useState } from 'react';
 import type { AnyNode, Occurrence, Warning } from '@ai-env/schema';
 import { KIND_LABELS, ORIGIN_LABELS, WARNING_KIND_LABELS, toolLabel } from './labels';
-import { openPath } from '../openClient';
-
-/** 경로 한 줄 + 파일 열기 버튼. 실패 메시지는 인라인으로 보인다. */
-function PathRow({ label, displayPath }: { label?: string; displayPath: string }) {
-  const [error, setError] = useState<string | null>(null);
-  const run = (reveal: boolean) => {
-    void openPath(displayPath, reveal).then(setError);
-  };
-  return (
-    <div className="detail-row">
-      {label !== undefined && <span className="detail-key">{label}</span>}
-      <code className="mono">{displayPath}</code>
-      <span className="path-actions">
-        <button type="button" onClick={() => run(false)}>파일 열기</button>
-        <button type="button" onClick={() => run(true)}>Finder에서 보기</button>
-      </span>
-      {error !== null && <span className="detail-error">{error}</span>}
-    </div>
-  );
-}
+import { PathRow } from './PathRow';
 
 function OccurrenceRow({ o }: { o: Occurrence }) {
   return (

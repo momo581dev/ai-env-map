@@ -12,7 +12,10 @@ import { FilterBar, type KindChoice } from './FilterBar';
 import { ProjectBar } from './ProjectBar';
 import { WarningsBar } from './Warnings';
 import { DetailPanel } from './graph/DetailPanel';
+import { Tier3BundleDetail } from './graph/Tier3BundleDetail';
 import { filterScanResult, toolChoices, type NodeFilter } from './graph/filter';
+import { findTier3Bundle } from './graph/tier3Bundle';
+import { loadGroupTier3Links, saveGroupTier3Links } from './graph/bundleToggle';
 
 type Status = 'loading' | 'ready' | 'error';
 
@@ -25,7 +28,14 @@ export function App() {
   // 사용자가 적용한 프로젝트의 절대경로. result.scope.path는 `~/…` 표시
   // 경로라 ?project=로 다시 보낼 수 없어서 재스캔에 쓴다.
   const [appliedProject, setAppliedProject] = useState<string | undefined>(undefined);
+  // "공유 링크 도구 묶기" 토글(기본 켬). localStorage에 기억한다.
+  const [groupTier3Links, setGroupTier3Links] = useState<boolean>(loadGroupTier3Links);
   const abortRef = useRef<AbortController | null>(null);
+
+  const changeGroupTier3Links = useCallback((value: boolean) => {
+    setGroupTier3Links(value);
+    saveGroupTier3Links(value);
+  }, []);
 
   const load = useCallback(async (project?: string) => {
     // 새 요청이 오면 이전 요청을 abort해 늦게 온 옛 응답이 화면을 덮지 못하게 한다.
@@ -81,6 +91,12 @@ export function App() {
     () => result?.nodes.find((n) => n.id === selectedId) ?? null,
     [result, selectedId],
   );
+  // 묶음 카드는 스캔 노드가 아니라 가상 그룹이므로 DetailPanel 대신
+  // Tier3BundleDetail을 렌더링한다. 토글을 끄면 더 이상 묶음이 없다.
+  const bundle = useMemo(
+    () => (result === null || !groupTier3Links || selectedId === null ? null : findTier3Bundle(result, selectedId)),
+    [result, groupTier3Links, selectedId],
+  );
 
   const toolsStat = result?.stats.tools;
   return (
@@ -102,7 +118,7 @@ export function App() {
       {status === 'ready' && result !== null && filtered !== null && toolsStat !== undefined && (
         <>
           <WarningsBar warnings={result.warnings} errors={result.errors} onSelectNode={setSelectedId} />
-          <FilterBar filter={filter} onChange={setFilter} kindChoices={kindChoices} toolChoices={tools} />
+          <FilterBar filter={filter} onChange={setFilter} kindChoices={kindChoices} toolChoices={tools} groupTier3Links={groupTier3Links} onGroupTier3LinksChange={changeGroupTier3Links} />
           <dl className="stats">
             <div>
               <dt>도구 수</dt>
@@ -122,8 +138,10 @@ export function App() {
             </div>
           </dl>
           <div className="content">
-            <Board result={filtered} selectedNodeId={selectedId} onSelect={setSelectedId} />
-            <DetailPanel node={selectedNode} warnings={result.warnings} onClose={() => setSelectedId(null)} />
+            <Board result={filtered} selectedNodeId={selectedId} onSelect={setSelectedId} groupTier3Links={groupTier3Links} />
+            {bundle !== null
+              ? <Tier3BundleDetail bundle={bundle} onClose={() => setSelectedId(null)} />
+              : <DetailPanel node={selectedNode} warnings={result.warnings} onClose={() => setSelectedId(null)} />}
           </div>
         </>
       )}
