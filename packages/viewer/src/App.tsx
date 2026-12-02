@@ -25,8 +25,8 @@ export function App() {
   const [errorMsg, setErrorMsg] = useState('');
   const [filter, setFilter] = useState<NodeFilter>({});
   const [selectedId, setSelectedId] = useState<string | null>(null);
-  // 사용자가 적용한 프로젝트의 절대경로. result.scope.path는 `~/…` 표시
-  // 경로라 ?project=로 다시 보낼 수 없어서 재스캔에 쓴다.
+  // 사용자가 입력한 프로젝트 경로 문자열(/… 또는 ~/…). 재스캔에도 그대로
+  // 보내고(서버가 확장), result.scope.path의 `~/…` 표시 경로와는 별개다.
   const [appliedProject, setAppliedProject] = useState<string | undefined>(undefined);
   // "공유 링크 도구 묶기" 토글(기본 켬). localStorage에 기억한다.
   const [groupTier3Links, setGroupTier3Links] = useState<boolean>(loadGroupTier3Links);

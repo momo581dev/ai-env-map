@@ -5,15 +5,16 @@
  * - scan 함수·home·port·isDirectory·open 의존성은 주입받는다(테스트용).
  * - Host는 `127.0.0.1:<port>`·`localhost:<port>`만, Origin은 같은 출처만
  *   허용한다. 그 외 403.
- * - /api/scan: GET만(그 외 405). project는 존재하는 절대경로 디렉터리만
- *   허용(그 외 400). 응답은 스캔 결과 JSON.
+ * - /api/scan: GET만(그 외 405). project는 존재하는 디렉터리여야 한다.
+ *   `/` 절대경로 또는 `~`·`~/…`(deps.home 확장)만 허용(그 외 400),
+ *   `~user`는 지원하지 않는다. 응답은 스캔 결과 JSON.
  * - /api/open: POST+application/json만 받는다(그 외 405·415). 검증·실행
  *   로직은 server/open.ts의 handleOpen이 담당한다. open 의존성이 없는
  *   환경(테스트 등)에서는 501.
  * - 모든 응답에 Cache-Control: no-store를 붙인다.
  */
 import { isAbsolute } from 'node:path';
-import { handleOpen, type OpenDeps } from './open.ts';
+import { handleOpen, normalizeOpenPath, type OpenDeps } from './open.ts';
 import { jsonError, jsonResponse, type ApiResponse } from './respond.ts';
 
 /** 미들웨어가 추출한 요청 정보. */
@@ -67,11 +68,17 @@ async function handleScan(method: string, project: string | null, deps: ApiDeps)
   if (method !== 'GET') return jsonError(405, 'GET만 허용됩니다');
   let projectPath: string | undefined;
   if (project !== null && project !== '') {
-    if (!isAbsolute(project)) return jsonError(400, 'project는 절대경로여야 합니다');
-    if (!(await deps.isDirectory(project))) {
+    // `/` 절대경로 또는 `~`·`~/…`(deps.home으로 확장)만 허용한다.
+    // `~user`(다른 사용자 홈)는 isAbsolute도 아니고 `~`·`~/`도 아니므로 400.
+    if (!isAbsolute(project) && project !== '~' && !project.startsWith('~/')) {
+      return jsonError(400, 'project는 절대경로(/…) 또는 ~/… 경로여야 합니다');
+    }
+    // `~` 확장 + path.resolve 정규화(open.ts의 공통 함수 재사용).
+    const abs = normalizeOpenPath(project, deps.home);
+    if (!(await deps.isDirectory(abs))) {
       return jsonError(400, 'project는 존재하는 디렉터리여야 합니다');
     }
-    projectPath = project;
+    projectPath = abs;
   }
   try {
     const result = await deps.scan({ home: deps.home, project: projectPath });

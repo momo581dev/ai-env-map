@@ -10,13 +10,18 @@ import { useState, type FormEvent } from 'react';
 const RECENTS_KEY = 'ai-env-map:recent-projects:v1';
 const RECENTS_MAX = 5;
 
+/** `/` 절대경로 또는 `~`·`~/…` 입력인지. 확장은 서버가 한다. */
+function isProjectPath(path: string): boolean {
+  return path.startsWith('/') || path === '~' || path.startsWith('~/');
+}
+
 export function loadRecentProjects(): string[] {
   try {
     const raw = window.localStorage.getItem(RECENTS_KEY);
     if (raw === null) return [];
     const parsed: unknown = JSON.parse(raw);
     if (!Array.isArray(parsed)) return [];
-    return parsed.filter((p): p is string => typeof p === 'string' && p.startsWith('/'));
+    return parsed.filter((p): p is string => typeof p === 'string' && isProjectPath(p));
   } catch {
     return [];
   }
@@ -41,7 +46,7 @@ export function ProjectBar({
   onApply: (project: string | undefined) => void;
   /** 스캔 결과의 표시 경로(`~/…`). 라벨·전역 보기 판정에 쓴다. */
   currentProject?: string;
-  /** 사용자가 적용한 절대경로. 적용 버튼 비활성 비교에 쓴다. */
+  /** 사용자가 입력한 경로 문자열 그대로(/… 또는 ~/…). 적용 버튼 비활성 비교에 쓴다. */
   appliedProject?: string;
 }) {
   const [input, setInput] = useState('');
@@ -61,8 +66,8 @@ export function ProjectBar({
       apply(undefined, false);
       return;
     }
-    if (!path.startsWith('/')) {
-      setMessage('절대경로(/로 시작)를 입력하세요');
+    if (!isProjectPath(path)) {
+      setMessage('절대경로(/…) 또는 ~/… 경로를 입력하세요');
       return;
     }
     apply(path, true);
