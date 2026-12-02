@@ -4,29 +4,28 @@
  * 경로는 '~/.fake/...' 같은 평범한 가짜 경로만 쓴다.
  */
 import { describe, expect, it } from 'vitest';
-import { expandTilde, extractAllowedPaths, handleOpen, parseOpenBody, type OpenDeps } from '../server/open';
+import { isDenied } from '@ai-env/scanner';
+import { expandTilde, extractAllowedPaths, handleOpen, normalizeOpenPath, parseOpenBody, type OpenDeps } from '../server/open';
 
 const HOME = '/home/fake-user';
 
 function makeOpenDeps(
   overrides: Partial<{ allowed: Set<string> | null; dirs: string[]; fail: boolean }> = {},
 ): { deps: OpenDeps; calls: string[][] } {
-  const allowed = overrides.allowed !== undefined ? overrides.allowed : new Set<string>(['~/.fake/a.md', '~/.fake-dir']);
+  const allowed =
+    overrides.allowed !== undefined ? overrides.allowed : new Set(['~/.fake/a.md', '~/.fake-dir'].map((p) => normalizeOpenPath(p, HOME)));
   const calls: string[][] = [];
   const deps: OpenDeps = {
     home: HOME,
     allowedPaths: () => allowed,
     isDirectory: async (p) => (overrides.dirs ?? ['~/.fake-dir'.replace('~', HOME)]).includes(p),
+    isDenied,
     opener: async (args) => {
       if (overrides.fail) throw new Error('spawn failed');
       calls.push(args);
     },
   };
   return { deps, calls };
-}
-
-function post(body: string | undefined, deps: OpenDeps) {
-  return handleOpen(body, deps);
 }
 
 describe('parseOpenBody', () => {
@@ -58,7 +57,7 @@ describe('extractAllowedPaths', () => {
         roots: ['~/.fake-tool'],
         occurrences: [
           {
-            path: { path: '~/.fake/a.md', realPath: '~/.fake/real.md', isSymlink: true, linkTarget: '~/.fake/target' },
+            path: { path: '~/.fake/a.md', realPath: '~/.fake/real.md', linkTarget: '~/.fake/target' },
             evidence: [{ file: '~/.fake/cfg.json', line: 3 }],
           },
         ],
@@ -66,32 +65,32 @@ describe('extractAllowedPaths', () => {
       {
         kind: 'skill',
         realPath: 'not-a-display-path',
-        imports: [{ raw: '@x', resolved: '~/.fake/imports.md', missing: false }],
+        imports: [{ raw: '@x', resolved: '/tmp/fake-abs/imports.md', missing: false }],
       },
     ],
     warnings: [{ evidence: [{ file: '~/.fake/warn.json' }] }],
     errors: [{ adapter: 'codex', path: '~/.fake/broken.toml', code: 'PARSE' }],
   };
 
-  it('경로 키 아래 DisplayPath만 모은다', () => {
-    expect(extractAllowedPaths(result)).toEqual(
+  it('경로 키 아래 DisplayPath·절대경로를 정규화해 모은다. errors는 모으지 않는다', () => {
+    expect(extractAllowedPaths(result, HOME)).toEqual(
       new Set([
-        '~/.fake-tool',
-        '~/.fake/a.md',
-        '~/.fake/real.md',
-        '~/.fake/target',
-        '~/.fake/cfg.json',
-        '~/.fake/imports.md',
-        '~/.fake/warn.json',
-        '~/.fake/broken.toml',
+        `${HOME}/.fake-tool`,
+        `${HOME}/.fake/a.md`,
+        `${HOME}/.fake/real.md`,
+        `${HOME}/.fake/target`,
+        `${HOME}/.fake/cfg.json`,
+        '/tmp/fake-abs/imports.md',
+        `${HOME}/.fake/warn.json`,
       ]),
     );
   });
 
-  it('DisplayPath가 아닌 문자열은 모으지 않는다', () => {
-    expect(extractAllowedPaths({ nodes: [{ path: { path: '/abs/not-tilde' } }] })).toEqual(new Set());
-    expect(extractAllowedPaths({ nodes: [{ path: { path: '~other' } }] })).toEqual(new Set());
-    expect(extractAllowedPaths(null)).toEqual(new Set());
+  it('DisplayPath·절대경로가 아닌 문자열(상대경로 등)은 모으지 않는다', () => {
+    expect(extractAllowedPaths({ nodes: [{ path: { path: '~other' } }] }, HOME)).toEqual(new Set());
+    expect(extractAllowedPaths({ nodes: [{ path: { linkTarget: '../x' } }] }, HOME)).toEqual(new Set());
+    expect(extractAllowedPaths({ errors: [{ path: '~/.fake/broken.toml' }] }, HOME)).toEqual(new Set());
+    expect(extractAllowedPaths(null, HOME)).toEqual(new Set());
   });
 });
 
@@ -99,7 +98,7 @@ describe('handleOpen', () => {
   it('본문 형식 오류는 400이고 opener를 호출하지 않는다', async () => {
     const { deps, calls } = makeOpenDeps();
     for (const body of [undefined, '', 'oops', '[]', '{"path":""}', '{"reveal":true}']) {
-      const res = await post(body, deps);
+      const res = await handleOpen(body, deps);
       expect(res.status, body).toBe(400);
     }
     expect(calls).toHaveLength(0);
@@ -107,42 +106,42 @@ describe('handleOpen', () => {
 
   it('스캔 전(allowed null)은 409', async () => {
     const { deps, calls } = makeOpenDeps({ allowed: null });
-    const res = await post('{"path":"~/.fake/a.md"}', deps);
+    const res = await handleOpen('{"path":"~/.fake/a.md"}', deps);
     expect(res.status).toBe(409);
     expect(calls).toHaveLength(0);
   });
 
   it('허용 집합 밖 경로는 403', async () => {
     const { deps, calls } = makeOpenDeps();
-    const res = await post('{"path":"~/.fake/elsewhere.md"}', deps);
+    const res = await handleOpen('{"path":"~/.fake/elsewhere.md"}', deps);
     expect(res.status).toBe(403);
     expect(calls).toHaveLength(0);
   });
 
   it('허용 집합 내 파일은 open -t 인자 배열로 열린다', async () => {
     const { deps, calls } = makeOpenDeps({ dirs: [] });
-    const res = await post('{"path":"~/.fake/a.md"}', deps);
+    const res = await handleOpen('{"path":"~/.fake/a.md"}', deps);
     expect(res.status).toBe(200);
     expect(calls).toEqual([['-t', `${HOME}/.fake/a.md`]]);
   });
 
   it('디렉터리는 open -R 인자 배열로 열린다', async () => {
     const { deps, calls } = makeOpenDeps();
-    const res = await post('{"path":"~/.fake-dir"}', deps);
+    const res = await handleOpen('{"path":"~/.fake-dir"}', deps);
     expect(res.status).toBe(200);
     expect(calls).toEqual([['-R', `${HOME}/.fake-dir`]]);
   });
 
   it('reveal=true면 파일이라도 open -R', async () => {
     const { deps, calls } = makeOpenDeps({ dirs: [] });
-    const res = await post('{"path":"~/.fake/a.md","reveal":true}', deps);
+    const res = await handleOpen('{"path":"~/.fake/a.md","reveal":true}', deps);
     expect(res.status).toBe(200);
     expect(calls).toEqual([['-R', `${HOME}/.fake/a.md`]]);
   });
 
   it('opener 실패는 500이고 원인 원문을 노출하지 않는다', async () => {
     const { deps } = makeOpenDeps({ dirs: [], fail: true });
-    const res = await post('{"path":"~/.fake/a.md"}', deps);
+    const res = await handleOpen('{"path":"~/.fake/a.md"}', deps);
     expect(res.status).toBe(500);
     expect(res.body).not.toContain('spawn failed');
   });

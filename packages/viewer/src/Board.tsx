@@ -56,7 +56,7 @@ function BoardInner({ result, selectedNodeId, onSelect }: { result: ScanResult; 
   const [layoutVersion, setLayoutVersion] = useState(0);
   const containerRef = useRef<HTMLDivElement | null>(null);
   const containerReady = useContainerReady(containerRef);
-  const { fitView, setCenter, getZoom } = useReactFlow();
+  const { fitView, setCenter, getZoom, getNode } = useReactFlow();
   const nodesInitialized = useNodesInitialized();
 
   // 선택 하이라이트는 렌더 시점에 붙여, 선택 변화가 elk 재배치를 유발하지 않게 한다.
@@ -91,21 +91,22 @@ function BoardInner({ result, selectedNodeId, onSelect }: { result: ScanResult; 
     }
   }, [containerReady, nodesInitialized, layoutVersion, fitView]);
 
-  // 선택된 노드(카드 또는 블록)의 소유 그룹으로 카메라를 옮긴다.
+  // 선택 변경 시 소유 그룹으로 카메라를 옮긴다. 위치는 getNode로 읽어 드래그 중 재중심을 피한다.
   useEffect(() => {
     if (selectedNodeId === null) return;
     const group = flow.groups.find((g) => g.id === selectedNodeId || g.children.some((c) => c.id === selectedNodeId));
     if (group === undefined) return;
-    const pos = nodes.find((n) => n.id === group.id)?.position;
-    if (pos === undefined) return;
-    void setCenter(pos.x + group.size.width / 2, pos.y + group.size.height / 2, { zoom: getZoom(), duration: 300 });
-  }, [selectedNodeId, flow, nodes, setCenter, getZoom]);
+    const node = getNode(group.id);
+    if (node === undefined) return;
+    void setCenter(node.position.x + group.size.width / 2, node.position.y + group.size.height / 2, { zoom: getZoom(), duration: 300 });
+  }, [selectedNodeId, flow, getNode, setCenter, getZoom]);
 
-  const onNodeDragStop = useCallback(() => {
-    const stored: Record<string, { x: number; y: number }> = {};
-    for (const n of nodes) stored[n.id] = n.position;
+  const onNodeDragStop = useCallback((_event: MouseEvent | TouchEvent, _node: BoardNode, dragged: readonly BoardNode[]) => {
+    // 드래그한 노드만 기존 저장값에 병합한다(보이는 노드 전체로 덮지 않는다).
+    const stored = loadPositions();
+    for (const n of dragged) stored[n.id] = { x: n.position.x, y: n.position.y };
     savePositions(stored);
-  }, [nodes]);
+  }, []);
 
   const resetLayout = useCallback(() => {
     clearPositions();

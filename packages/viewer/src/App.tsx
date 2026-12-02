@@ -5,7 +5,7 @@
  * 프로젝트를 지정하면 /api/scan?project=<경로>로 전역과 프로젝트를 겹쳐 스캔한다.
  * 필터는 filterScanResult로 toFlow 입력 전에 적용된다(원본 result는 유지).
  */
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { AnyNode, NodeKind, ScanResult } from '@ai-env/schema';
 import { Board } from './Board';
 import { FilterBar, type KindChoice } from './FilterBar';
@@ -22,15 +22,24 @@ export function App() {
   const [errorMsg, setErrorMsg] = useState('');
   const [filter, setFilter] = useState<NodeFilter>({});
   const [selectedId, setSelectedId] = useState<string | null>(null);
+  // 사용자가 적용한 프로젝트의 절대경로. result.scope.path는 `~/…` 표시
+  // 경로라 ?project=로 다시 보낼 수 없어서 재스캔에 쓴다.
+  const [appliedProject, setAppliedProject] = useState<string | undefined>(undefined);
+  const abortRef = useRef<AbortController | null>(null);
 
   const load = useCallback(async (project?: string) => {
+    // 새 요청이 오면 이전 요청을 abort해 늦게 온 옛 응답이 화면을 덮지 못하게 한다.
+    abortRef.current?.abort();
+    const controller = new AbortController();
+    abortRef.current = controller;
+    setAppliedProject(project);
     setStatus('loading');
     setErrorMsg('');
     setResult(null);
     setSelectedId(null);
     try {
       const url = project === undefined ? '/api/scan' : `/api/scan?project=${encodeURIComponent(project)}`;
-      const res = await fetch(url);
+      const res = await fetch(url, { signal: controller.signal });
       const text = await res.text();
       if (!res.ok) {
         // 에러 바디가 JSON이면 그 메시지를, 아니면 상태 코드 문구를 쓴다.
@@ -43,9 +52,12 @@ export function App() {
         }
         throw new Error(message);
       }
+      if (controller.signal.aborted) return;
       setResult(JSON.parse(text) as ScanResult);
       setStatus('ready');
     } catch (e) {
+      // abort로 끝난(대체된) 요청은 에러로 처리하지 않는다.
+      if (controller.signal.aborted) return;
       setErrorMsg(e instanceof Error ? e.message : '스캔에 실패했습니다');
       setStatus('error');
     }
@@ -53,6 +65,7 @@ export function App() {
 
   useEffect(() => {
     void load();
+    return () => abortRef.current?.abort();
   }, [load]);
 
   const currentProject = result?.scope.kind === 'project' ? result.scope.path : undefined;
@@ -77,13 +90,13 @@ export function App() {
         {currentProject !== undefined && <span className="scope-label">프로젝트: {currentProject}</span>}
         <button
           type="button"
-          onClick={() => void load(currentProject)}
+          onClick={() => void load(appliedProject)}
           disabled={status === 'loading'}
         >
           다시 스캔
         </button>
       </header>
-      <ProjectBar onApply={(p) => void load(p)} currentProject={currentProject} />
+      <ProjectBar onApply={(p) => void load(p)} currentProject={currentProject} appliedProject={appliedProject} />
       {status === 'loading' && <p className="state">스캔 중…</p>}
       {status === 'error' && <p className="state error">{errorMsg}</p>}
       {status === 'ready' && result !== null && filtered !== null && toolsStat !== undefined && (

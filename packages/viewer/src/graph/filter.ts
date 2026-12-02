@@ -10,6 +10,7 @@
  */
 import type { AnyNode, Edge, NodeKind, ScanResult, ToolId } from '@ai-env/schema';
 import { toolLabel } from './labels';
+import { buildOwnership, GROUP_KINDS } from './ownership';
 
 export interface NodeFilter {
   query?: string;
@@ -19,8 +20,6 @@ export interface NodeFilter {
 }
 
 export type ToolChoice = { tool: ToolId; label: string; count: number };
-
-const GROUP_KINDS: readonly NodeKind[] = ['tool', 'orchestrator', 'shared-store'];
 
 /** 노드를 소유한 도구들(스캔 필드 기준). */
 export function toolsOf(node: AnyNode): ToolId[] {
@@ -61,21 +60,12 @@ function matches(n: AnyNode, f: NodeFilter): boolean {
 }
 
 /**
- * contains 기준 노드 → 소유 그룹 id 매핑. toFlow의 소속 규칙과 동일하다:
- * 그룹(tool·orchestrator·shared-store)은 자기가 owner이고, contains가
- * owner에 걸리면 하위 항목도 그 owner에게 귀속된다.
+ * contains 기준 노드 → 소유 그룹 id 매핑. toFlow과 같은 규칙이다:
+ * 그룹(tool·orchestrator·shared-store)은 자기가 owner이고, contains를
+ * BFS로 따라 닿은 하위 항목도 그 owner에게 귀속된다(엣지 순서 무관).
  */
 export function groupOwnerOf(nodes: readonly AnyNode[], edges: readonly Edge[]): Map<string, string> {
-  const ownerOf = new Map<string, string>();
-  for (const n of nodes) {
-    if (GROUP_KINDS.includes(n.kind)) ownerOf.set(n.id, n.id);
-  }
-  for (const e of edges) {
-    if (e.kind !== 'contains') continue;
-    const parent = ownerOf.get(e.from);
-    if (parent !== undefined && !ownerOf.has(e.to)) ownerOf.set(e.to, parent);
-  }
-  return ownerOf;
+  return buildOwnership(nodes, edges);
 }
 
 /**

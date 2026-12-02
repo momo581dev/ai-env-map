@@ -114,7 +114,7 @@ export async function readManifest(ctx: ScanContext, installPathAbs: string | un
   const extraSkills: string[] = [];
   const hooksSources: ManifestSource[] = [];
   const mcpSources: ManifestSource[] = [];
-  applyManifestFields(dirs, notes, extraSkills, hooksSources, mcpSources, installPathAbs, found.data);
+  await applyManifestFields(dirs, notes, extraSkills, hooksSources, mcpSources, installPathAbs, ctx.fs, found.data);
   const name = asString(found.data['name']);
   const version = asString(found.data['version']);
   const description = typeof found.data['description'] === 'string' ? found.data['description'].slice(0, MAX_DESCRIPTION) : undefined;

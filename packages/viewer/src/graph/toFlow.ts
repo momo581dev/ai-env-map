@@ -9,6 +9,7 @@
  * - Tier 3는 "감지됨 · skill N개" 접힌 카드, 미설치·오류 도구는 상태 배지.
  */
 import type { Confidence, EdgeKind, NodeKind, Occurrence, OriginBadge, ScanResult, ToolNode, ToolStatus } from '@ai-env/schema';
+import { buildOwnership } from './ownership';
 
 const DRAWN_KINDS: readonly EdgeKind[] = ['linksTo', 'references', 'copiedFrom', 'hookedBy', 'invokes'];
 /** 카드 안 블록 종류와 접힘 목록 표시 순서(라벨). */
@@ -106,22 +107,17 @@ function aggregateEdges(result: ScanResult, ownerOf: Map<string, string>): Aggre
 
 export function toFlow(result: ScanResult): FlowModel {
   const groups: FlowGroup[] = [];
-  const ownerOf = new Map<string, string>();
   for (const n of result.nodes) {
     const meta = GROUP_META[n.kind];
     if (meta === undefined) continue;
-    ownerOf.set(n.id, n.id);
     if (n.kind === 'tool') groups.push(toolGroup(n));
     else {
       groups.push({ id: n.id, groupKind: meta.groupKind, name: n.name, subtitle: meta.subtitle, originBadges: distinctBadges(n.occurrences), sections: [], children: [], size: { width: GROUP_WIDTH, height: 84 } });
     }
   }
-  // contains로 카드 소속을 정한다. 플러그인·서브에이전트 안 항목은 상위 도구 카드 귀속.
-  for (const e of result.edges) {
-    if (e.kind !== 'contains') continue;
-    const parent = ownerOf.get(e.from);
-    if (parent !== undefined && !ownerOf.has(e.to)) ownerOf.set(e.to, parent);
-  }
+  // contains를 그룹 노드에서 BFS로 따라 카드 소속을 정한다(엣지 순서 무관).
+  // 플러그인·서브에이전트 안 항목은 상위 도구 카드 귀속.
+  const ownerOf = buildOwnership(result.nodes, result.edges);
   const childrenOf = new Map<string, FlowChild[]>();
   let blockCount = 0;
   for (const n of result.nodes) {

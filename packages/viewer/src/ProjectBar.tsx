@@ -33,7 +33,17 @@ export function saveRecentProject(path: string): string[] {
   return next;
 }
 
-export function ProjectBar({ onApply, currentProject }: { onApply: (project: string | undefined) => void; currentProject?: string }) {
+export function ProjectBar({
+  onApply,
+  currentProject,
+  appliedProject,
+}: {
+  onApply: (project: string | undefined) => void;
+  /** 스캔 결과의 표시 경로(`~/…`). 라벨·전역 보기 판정에 쓴다. */
+  currentProject?: string;
+  /** 사용자가 적용한 절대경로. 적용 버튼 비활성 비교에 쓴다. */
+  appliedProject?: string;
+}) {
   const [input, setInput] = useState('');
   const [recents, setRecents] = useState<string[]>(() => loadRecentProjects());
   const [message, setMessage] = useState<string | null>(null);
@@ -70,7 +80,7 @@ export function ProjectBar({ onApply, currentProject }: { onApply: (project: str
           onChange={(e) => setInput(e.target.value)}
           aria-label="프로젝트 경로"
         />
-        <button type="submit" disabled={input.trim() === currentProject}>
+        <button type="submit" disabled={input.trim() === appliedProject}>
           적용
         </button>
         <button type="button" onClick={() => apply(undefined, false)} disabled={currentProject === undefined}>
