@@ -37,10 +37,14 @@ export function apiPlugin(): Plugin {
     name: 'ai-env-scan-api',
     configureServer(server) {
       const port = server.config.server.port ?? 5173;
+      // dev:fixture 모드: AI_ENV_FIXTURE_HOME이 있으면 그 경로를 홈으로 스캔해
+      // 실제 홈을 읽지 않는다(npm run dev:fixture가 준비한 픽스처 홈).
+      const fixtureHome = process.env.AI_ENV_FIXTURE_HOME;
+      const home = fixtureHome !== undefined && fixtureHome !== '' ? fixtureHome : homedir();
       // scan 모듈 로드는 최초 1회만 이뤄지고, 이후 요청은 캐시된 로드를 쓴다.
       let scanFn: Promise<ApiDeps['scan']> | undefined;
       const deps: ApiDeps = {
-        home: homedir(),
+        home,
         port,
         isDirectory: async (p) => {
           try {

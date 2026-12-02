@@ -5,6 +5,7 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
+    "dev:fixture": "tsx scripts/prepare-fixture.ts && AI_ENV_FIXTURE_HOME=\"$PWD/.tmp/fixture-home\" vite",
     "build": "vite build"
   },
   "dependencies": {

@@ -1,61 +1,47 @@
-/* 9a 단계 최소 스타일. 라이트/다크는 시스템 설정을 따른다(design.md 7절). */
-* {
-  box-sizing: border-box;
+/* 9b 단계 스타일. 라이트/다크는 시스템 설정을 따른다(design.md 7절). */
+* { box-sizing: border-box; }
+
+:root {
+  --panel-bg: #ffffff;
+  --panel-border: #d0d7de;
+  --text: #1f2328;
+  --muted: #656d76;
+  --edge-solid: #0969da;
+  --edge-dashed: #8b949e;
+  --badge-bg: rgba(9, 105, 218, 0.12);
+  --warn: #9a6700;
+  --err: #cf222e;
 }
 
 body {
   margin: 0;
   font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
-  color: #1f2328;
+  color: var(--text);
   background: #f6f8fa;
 }
 
 @media (prefers-color-scheme: dark) {
-  body {
-    color: #e6edf3;
-    background: #0d1117;
+  :root {
+    --panel-bg: #161b22; --panel-border: #30363d; --text: #e6edf3; --muted: #8b949e;
+    --edge-solid: #58a6ff; --edge-dashed: #6e7681; --badge-bg: rgba(56, 139, 253, 0.15);
+    --warn: #d29922; --err: #f85149;
   }
+  body { color: var(--text); background: #0d1117; }
 }
 
-.app {
-  max-width: 640px;
-  margin: 0 auto;
-  padding: 2rem 1rem;
-}
+.app { max-width: 1280px; margin: 0 auto; padding: 1rem 1.25rem 2rem; }
+.app-header { display: flex; align-items: center; justify-content: space-between; }
+.app h1 { font-size: 1.25rem; margin: 0; }
 
-.app h1 {
-  font-size: 1.25rem;
-}
+.stats { display: flex; gap: 1.5rem; flex-wrap: wrap; }
+.stats div { display: flex; gap: 0.5rem; margin: 0; }
+.stats dt { font-weight: 600; }
+.stats dd { margin: 0; }
+.stat-warn { color: var(--warn); font-weight: 600; }
+.stat-error { color: var(--err); font-weight: 600; }
 
-.stats div {
-  display: flex;
-  gap: 0.75rem;
-  margin: 0.25rem 0;
-}
-
-.stats dt {
-  flex: 0 0 4.5rem;
-  font-weight: 600;
-}
-
-.stats dd {
-  margin: 0;
-}
-
-.state {
-  color: #8b949e;
-}
-
-.state.error {
-  color: #cf222e;
-  font-weight: 600;
-}
-
-@media (prefers-color-scheme: dark) {
-  .state.error {
-    color: #f85149;
-  }
-}
+.state { color: var(--muted); }
+.state.error { color: var(--err); font-weight: 600; }
 
 button {
   padding: 0.4rem 1rem;
@@ -66,8 +52,46 @@ button {
   font: inherit;
   cursor: pointer;
 }
+button:disabled { opacity: 0.5; cursor: default; }
 
-button:disabled {
-  opacity: 0.5;
-  cursor: default;
+/* 카드 보드 */
+.board { height: calc(100vh - 210px); min-height: 420px; border: 1px solid var(--panel-border); border-radius: 8px; }
+
+.group-card {
+  width: 260px;
+  background: var(--panel-bg);
+  border: 1px solid var(--panel-border);
+  border-left-width: 4px;
+  border-radius: 10px;
+  padding: 10px 12px;
+  font-size: 12.5px;
+  line-height: 1.4;
 }
+.kind-tool { border-left-color: #0969da; }
+.kind-orchestrator { border-left-color: #8250df; }
+.kind-shared-store { border-left-color: #1a7f37; }
+
+.card-head { display: flex; align-items: center; gap: 8px; }
+.card-marker { width: 10px; height: 10px; border-radius: 3px; flex: none; }
+.marker-tool { background: #0969da; }
+.marker-orchestrator { background: #8250df; }
+.marker-shared-store { background: #1a7f37; }
+.card-name { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.card-subtitle { color: var(--muted); margin-left: auto; flex: none; }
+.card-collapsed { color: var(--muted); margin-top: 6px; }
+
+.badge-row { display: flex; gap: 4px; flex-wrap: wrap; margin-top: 6px; }
+.badge { display: inline-block; padding: 1px 7px; border-radius: 999px; font-size: 11px; background: var(--badge-bg); color: var(--text); }
+.badge-status { margin-top: 6px; font-weight: 600; }
+.status-not-installed { background: rgba(101, 109, 118, 0.18); }
+.status-error { background: rgba(207, 34, 46, 0.14); color: var(--err); }
+
+.card-sections { list-style: none; margin: 8px 0 0; padding: 0; }
+.card-sections li { display: flex; justify-content: space-between; gap: 8px; padding: 2px 0; border-top: 1px solid var(--panel-border); }
+.section-label { color: var(--muted); }
+.section-count { font-weight: 600; }
+
+/* 카드 간 선: confirmed=실선, possible·inferred=점선 */
+.edge-solid .react-flow__edge-path { stroke: var(--edge-solid); stroke-width: 1.5; }
+.edge-dashed .react-flow__edge-path { stroke: var(--edge-dashed); stroke-width: 1.5; stroke-dasharray: 6 4; }
+.react-flow__handle { width: 6px; height: 6px; border: none; opacity: 0; pointer-events: none; }

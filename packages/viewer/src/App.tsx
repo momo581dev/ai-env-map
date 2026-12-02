@@ -1,11 +1,12 @@
 /**
- * 9a 단계 최소 화면.
+ * 9b 단계 화면: 상단 요약 바(도구 수·노드 수·경고 수·오류 수) + React Flow 카드 보드.
  *
- * /api/scan을 호출해 도구 수·노드 수·오류 수만 텍스트로 표시한다.
- * 그래프 보드는 9b 단계에서 만든다.
+ * /api/scan을 호출한다. 갱신은 수동("다시 스캔")이며 새로고침이 곧 재스캔이다.
+ * 보드는 Board.tsx가 담당한다.
  */
 import { useCallback, useEffect, useState } from 'react';
 import type { ScanResult } from '@ai-env/schema';
+import { Board } from './Board';
 
 type Status = 'loading' | 'ready' | 'error';
 
@@ -45,32 +46,40 @@ export function App() {
   }, [load]);
 
   const tools = result?.stats.tools;
+  const warningCount = result?.warnings.length ?? 0;
+  const errorCount = result?.errors.length ?? 0;
   return (
     <main className="app">
-      <h1>ai-env-map</h1>
-      <button type="button" onClick={() => void load()} disabled={status === 'loading'}>
-        다시 스캔
-      </button>
+      <header className="app-header">
+        <h1>ai-env-map</h1>
+        <button type="button" onClick={() => void load()} disabled={status === 'loading'}>
+          다시 스캔
+        </button>
+      </header>
       {status === 'loading' && <p className="state">스캔 중…</p>}
       {status === 'error' && <p className="state error">{errorMsg}</p>}
       {status === 'ready' && result !== null && tools !== undefined && (
-        <dl className="stats">
-          <div>
-            <dt>도구 수</dt>
-            <dd>
-              {tools.installed + tools.notInstalled + tools.error} (설치 {tools.installed} · 미설치{' '}
-              {tools.notInstalled} · 오류 {tools.error})
-            </dd>
-          </div>
-          <div>
-            <dt>노드 수</dt>
-            <dd>{result.stats.nodes}</dd>
-          </div>
-          <div>
-            <dt>오류 수</dt>
-            <dd>{result.errors.length}</dd>
-          </div>
-        </dl>
+        <>
+          <dl className="stats">
+            <div>
+              <dt>도구 수</dt>
+              <dd>{tools.installed + tools.notInstalled + tools.error}</dd>
+            </div>
+            <div>
+              <dt>노드 수</dt>
+              <dd>{result.stats.nodes}</dd>
+            </div>
+            <div>
+              <dt>경고 수</dt>
+              <dd className={warningCount > 0 ? 'stat-warn' : undefined}>{warningCount}</dd>
+            </div>
+            <div>
+              <dt>오류 수</dt>
+              <dd className={errorCount > 0 ? 'stat-error' : undefined}>{errorCount}</dd>
+            </div>
+          </dl>
+          <Board result={result} />
+        </>
       )}
     </main>
   );
