@@ -13,7 +13,7 @@
  *   이 파일에 없다.
  */
 import { resolve as pathResolve } from 'node:path';
-import { jsonError, jsonResponse, type ApiResponse } from './respond';
+import { jsonError, jsonResponse, type ApiResponse } from './respond.ts';
 
 /** /api/open에 필요한 주입 의존성. 실제 구현은 api-plugin이 만든다. */
 export interface OpenDeps {

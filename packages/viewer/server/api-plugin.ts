@@ -16,10 +16,10 @@ import { realpath as fsRealpath, stat } from 'node:fs/promises';
 import { homedir } from 'node:os';
 import type { IncomingMessage, ServerResponse } from 'node:http';
 import type { Plugin } from 'vite';
-import { createAllowedPathsStore } from './allowed-paths';
-import { handleApi, type ApiDeps } from './handler';
-import { readBody } from './readBody';
-import { loadScanner, type ScannerModule } from './scanner-loader';
+import { createAllowedPathsStore } from './allowed-paths.ts';
+import { handleApi, type ApiDeps } from './handler.ts';
+import { readBody } from './readBody.ts';
+import { loadScanner, type ScannerModule } from './scanner-loader.ts';
 
 /** Node 헤더 값(중복 가능)을 첫 값으로 정규화한다. */
 function headerValue(h: string | string[] | undefined): string | undefined {

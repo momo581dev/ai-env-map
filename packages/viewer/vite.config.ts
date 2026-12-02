@@ -7,7 +7,7 @@
  */
 import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
-import { apiPlugin } from './server/api-plugin';
+import { apiPlugin } from './server/api-plugin.ts';
 
 export default defineConfig({
   plugins: [react(), apiPlugin()],

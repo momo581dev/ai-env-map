@@ -6,7 +6,7 @@
  *   결과만 집합을 갱신한다. 옛 스캔이 늦게 끝나면 갱신은 무시된다.
  * - 집합 내용은 open.ts의 extractAllowedPaths(정규화 절대경로)가 만든다.
  */
-import { extractAllowedPaths } from './open';
+import { extractAllowedPaths } from './open.ts';
 
 /** 허용 경로 집합 스토어. api-plugin이 스캔·open에서 공유한다. */
 export interface AllowedPathsStore {

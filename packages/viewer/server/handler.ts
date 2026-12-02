@@ -13,8 +13,8 @@
  * - 모든 응답에 Cache-Control: no-store를 붙인다.
  */
 import { isAbsolute } from 'node:path';
-import { handleOpen, type OpenDeps } from './open';
-import { jsonError, jsonResponse, type ApiResponse } from './respond';
+import { handleOpen, type OpenDeps } from './open.ts';
+import { jsonError, jsonResponse, type ApiResponse } from './respond.ts';
 
 /** 미들웨어가 추출한 요청 정보. */
 export interface ApiRequest {
