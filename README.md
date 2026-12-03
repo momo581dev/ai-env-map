@@ -42,7 +42,7 @@ npm run dev
 npm run scan -- --project ~/code/my-app --out output/scan.json
 ```
 
-`~`는 셸이 펼친다. 알 수 없는 인자, 값 누락, 없는 프로젝트 경로는 종료 코드 2다. 어댑터 하나가 실패해도 종료 코드는 0이며, 실패 내용은 결과 JSON의 `errors`와 `warnings`에 들어간다.
+`~`는 셸이 펼친다. 알 수 없는 인자, 값 누락, 없는 프로젝트 경로는 종료 코드 2다. 어댑터 하나가 실패해도 종료 코드는 0이며, 실패 내용은 결과 JSON의 `errors`와 `warnings`에 들어간다. 예기치 못한 예외는 메시지 원문 없이 `스캔 실패: ...` 한 줄만 stderr에 내고 종료 코드 1이다.
 
 ## 화면에서 할 수 있는 것
 
@@ -66,7 +66,7 @@ npm run scan -- --project ~/code/my-app --out output/scan.json
 | Tier 1 (전체) | opencode | `~/.config/opencode/opencode.jsonc` (JSONC) |
 | Tier 1 (전체) | Codex CLI | `~/.codex/config.toml` (TOML), agents, skills, AGENTS.md, hooks |
 | 오케스트레이터 | Orca | 설정 파일이 없어 흔적으로 추론한다. 앱 데이터(IndexedDB)는 읽지 않는다. |
-| Tier 2 (MCP·지침만) | Cursor, Gemini/Antigravity, VS Code, Claude Desktop | MCP 설정과 지침 파일만 읽는다 |
+| Tier 2 (MCP·지침만) | Cursor, Gemini/Antigravity, VS Code, Claude Desktop | 모두 MCP 설정을 읽는다. 지침은 Gemini(`GEMINI.md`)만, skill 개수는 Cursor·Gemini만 센다. |
 | Tier 3 (자동 탐색) | 홈 1단계 dot 디렉터리 중 `skills/`가 있는 것 | 개별 skill은 개수만 센다. Tier 1·2 도구 루트, 공유 저장소, 일반 시스템 dot 디렉터리(`.config`, `.git` 등)는 제외한다. |
 | 공유 저장소 | `~/.agents/skills`, `~/.ai` | `~/.ai/skills`는 존재할 때만 표시한다. |
 
@@ -74,7 +74,14 @@ npm run scan -- --project ~/code/my-app --out output/scan.json
 
 - **읽기 전용**: 스캔 대상에는 쓰지 않는다. 파일을 쓰는 곳은 `--out` 결과 파일과 `dev:fixture`의 `.tmp` 복사본뿐이다.
 - **화이트리스트 읽기**: 어댑터마다 읽을 파일과 키를 정해 두고, 목록에 없는 파일·키는 읽지 않는다. `~/.claude.json`은 파싱 직후 필요한 키만 남기고 원본 참조를 버린다.
-- **절대 열지 않는 파일**: 이름에 history, auth, oauth, token, credentials, accounts, key 계열이 들어가는 파일, 키·인증서·`.env`·sqlite 파일, `sessions/` 디렉터리, 프로젝트 로그(`projects/*.jsonl`)는 읽지 않는다. 백업 파일(`*.bak*`)과 대체 프로파일은 무시한다.
+- **절대 열지 않는 파일**: 파일명을 소문자로 바꾼 뒤 아래 중 하나에 해당하면 읽지 않는다.
+  - 이름이 정확히 `auth.json`, `installation_id`, `.env`이거나 `.env.`·`history`로 시작하는 파일
+  - 이름에 `oauth`, `creds`, `credentials`가 들어간 파일
+  - `.json` 파일 중 이름에 `token` 또는 `accounts`가 들어간 파일, `.sh` 파일 중 이름에 `key`가 들어간 파일
+  - 확장자가 `.jsonl`(위치 무관), `.pem`, `.sqlite`, `.sqlite-wal`, `.sqlite-shm`인 파일
+  - 경로 중간에 `sessions` 디렉터리가 있는 파일
+
+  백업 파일(이름에 `.bak` 또는 `.backup.`이 들어간 파일)과 대체 프로파일은 무시한다.
 - **비밀값**: 값은 버리고 키 이름과 "값 존재 여부"만 남긴다. 파서 오류는 코드와 위치만 남기고 원 메시지는 버린다.
 - **본문 미저장**: 지침과 skill 본문, hook 명령 원문은 저장하지 않는다. skill은 frontmatter의 `description`만 쓴다.
 - **MCP 표시값 정제**: `command`·`args`에서 민감 플래그(token, key, secret, password, auth, bearer, credential, cookie, session)의 값, `--header` 값, `Authorization` 값, URL의 userinfo·쿼리·fragment를 `<redacted>`로 바꾼다. 과잉 정제는 허용하고 누출은 허용하지 않는 방침이다. MCP 동일성 판정에는 정제 전 값으로 계산한 지문의 앞 16자만 쓴다.
