@@ -10,7 +10,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## 구조
 
-TypeScript npm workspaces 모노레포(Node `>=22.12`). 현재는 설계 단계라 코드가 아직 없다.
+TypeScript npm workspaces 모노레포(Node `>=22.12`).
 
 - `packages/schema` (`@ai-env/schema`): 정규화 모델 타입. scanner·viewer가 공유하며, 둘은 서로의 구현에 의존하지 않는다.
 - `packages/scanner` (`@ai-env/scanner`): 도구별 `Adapter`. 홈 경로를 인자로 받는다(테스트용).
@@ -41,13 +41,18 @@ TypeScript npm workspaces 모노레포(Node `>=22.12`). 현재는 설계 단계�
 - 공유 저장소: `~/.agents/skills`, `~/.ai/`(`~/.ai/skills`는 존재할 때만 표시).
 - 범위(scope): 기본 전역, 프로젝트 경로 지정 시 전역+프로젝트를 겹쳐 출처 배지로 구분. 전역 보기에서는 다른 프로젝트 전용(local) 플러그인을 숨긴다.
 
-## 명령 (예정 — 아직 코드 없음)
+## 명령
 
 ```bash
-npm run dev                                              # 예정: viewer dev 서버 (127.0.0.1)
-npm run scan -- --project <path> --out output/scan.json  # 예정: 스캔 결과를 JSON으로 출력 (--out 없으면 stdout)
-npx vitest run <파일>                                     # 예정: 단일 테스트 실행 (Vitest)
+npm run dev                                              # viewer dev 서버 (127.0.0.1:5173, 실제 홈 스캔)
+npm run dev:fixture                                      # fixtures/combined 가짜 홈으로 띄움 (실제 홈 미접근)
+npm run scan -- --project <path> --out output/scan.json  # 스캔 결과를 JSON으로 출력 (--out 없으면 stdout)
+npm test                                                 # Vitest 전체 실행
+npx vitest run <파일>                                     # 단일 테스트 실행 (Vitest)
+npm run typecheck                                        # schema·scanner·viewer를 tsc --noEmit으로 검사
 ```
+
+스캐너(`packages/scanner`) 코드를 고친 뒤에는 `npm run dev`를 재시작해야 반영된다. 서버가 최초 스캔 때 scanner를 캐시하므로 HMR이나 새로고침으로는 반영되지 않는다.
 
 `npm run export`(정적 HTML)는 2차 범위다.
 

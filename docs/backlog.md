@@ -48,4 +48,4 @@
 
 ## 문서 정리
 
-- [ ] CLAUDE.md의 "구조" 절에 있는 "현재는 설계 단계라 코드가 아직 없다"와 "명령 (예정 — 아직 코드 없음)"이 현재 상태와 맞지 않는다. 실제 명령(`npm run dev`, `dev:fixture`, `scan`, `test`, `typecheck`)에 맞게 갱신해야 한다. 출처: doc-editor 관찰.
+- [x] CLAUDE.md의 "구조" 절에 있는 "현재는 설계 단계라 코드가 아직 없다"와 "명령 (예정 — 아직 코드 없음)"이 현재 상태와 맞지 않는다. 실제 명령(`npm run dev`, `dev:fixture`, `scan`, `test`, `typecheck`)에 맞게 갱신해야 한다. 출처: doc-editor 관찰. (처리 완료: 2026-12-03, CLAUDE.md 구조·명령 절 현행화)
