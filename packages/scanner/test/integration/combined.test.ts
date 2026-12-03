@@ -100,6 +100,14 @@ describe('결합 통합(combined)', () => {
     expect(json).not.toContain(home);
   });
 
+  it('codex·opencode는 ~/.agents/skills 저장소로 readsFrom 엣지가 있다', () => {
+    for (const tool of ['tool:codex', 'tool:opencode']) {
+      const edge = result.edges.find((e) => e.kind === 'readsFrom' && e.from === tool && e.to === 'store:~/.agents/skills');
+      expect(edge).toBeDefined();
+      expect(edge?.detail?.searchPath).toBe('~/.agents/skills');
+    }
+  });
+
   it('결과 스냅샷(tmp 경로는 ~로 치환돼 결정적이다)', () => {
     expect(result).toMatchSnapshot();
   });

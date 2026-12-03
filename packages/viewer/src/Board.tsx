@@ -43,7 +43,7 @@ function toNodes(groups: readonly FlowGroup[], positions: Record<string, NodePos
 }
 
 function toEdge(e: AggregatedEdge): BoardEdge {
-  return { id: e.id, source: e.source, target: e.target, label: `${e.count}개`, className: e.dashed ? 'edge-dashed' : 'edge-solid' };
+  return { id: e.id, source: e.source, target: e.target, label: e.label, className: e.dashed ? 'edge-dashed' : 'edge-solid' };
 }
 
 function BoardInner({ result, selectedNodeId, onSelect, groupTier3Links }: { result: ScanResult; selectedNodeId: string | null; onSelect: (nodeId: string) => void; groupTier3Links: boolean }) {

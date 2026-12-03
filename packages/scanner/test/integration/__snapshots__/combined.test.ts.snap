@@ -227,6 +227,54 @@ exports[`결합 통합(combined) > 결과 스냅샷(tmp 경로는 ~로 치환돼
     },
     {
       "confidence": "confirmed",
+      "detail": {
+        "searchPath": "~/.agents/skills",
+      },
+      "evidence": [
+        {
+          "file": "~/.agents/skills",
+          "note": "기본 탐색 경로(공식 문서 기준)",
+        },
+      ],
+      "from": "tool:codex",
+      "id": "readsFrom:tool:codex->store:~/.agents/skills",
+      "kind": "readsFrom",
+      "to": "store:~/.agents/skills",
+    },
+    {
+      "confidence": "confirmed",
+      "detail": {
+        "searchPath": "~/.agents/skills",
+      },
+      "evidence": [
+        {
+          "file": "~/.agents/skills",
+          "note": "기본 탐색 경로(공식 문서 기준)",
+        },
+      ],
+      "from": "tool:opencode",
+      "id": "readsFrom:tool:opencode->store:~/.agents/skills",
+      "kind": "readsFrom",
+      "to": "store:~/.agents/skills",
+    },
+    {
+      "confidence": "possible",
+      "detail": {
+        "searchPath": "~/.claude/skills",
+      },
+      "evidence": [
+        {
+          "file": "~/.claude/skills",
+          "note": "기본 탐색 경로(공식 문서 기준)",
+        },
+      ],
+      "from": "tool:opencode",
+      "id": "readsFrom:tool:opencode->tool:claude-code",
+      "kind": "readsFrom",
+      "to": "tool:claude-code",
+    },
+    {
+      "confidence": "confirmed",
       "evidence": [
         {
           "file": "~/.claude/CLAUDE.md",
@@ -1027,7 +1075,7 @@ exports[`결합 통합(combined) > 결과 스냅샷(tmp 경로는 ~로 치환돼
     "path": "~/projects/demo",
   },
   "stats": {
-    "edges": 18,
+    "edges": 21,
     "nodes": 24,
     "tools": {
       "error": 0,

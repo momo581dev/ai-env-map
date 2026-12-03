@@ -3,7 +3,7 @@
  *
  * - Tool·Orchestrator·SharedStore는 상위 카드(그룹), contains 항목은 카드 안
  *   블록이며 종류별 접힘 목록(개수 라벨)으로 표현한다.
- * - 카드 간 선은 linksTo·references·copiedFrom·hookedBy·invokes뿐이다.
+ * - 카드 간 선은 linksTo·references·copiedFrom·hookedBy·invokes·readsFrom이다.
  *   같은 카드 쌍은 하나로 합치고 개수를 붙인다(aggregateEdges, edges.ts).
  * - Tier 3는 "감지됨 · skill N개" 접힌 카드, 미설치·오류 도구는 상태 배지.
  * - 옵션 groupTier3Links(기본 켬)로 "공유 skill 링크만 있는 도구"를

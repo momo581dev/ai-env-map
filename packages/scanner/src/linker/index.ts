@@ -9,7 +9,8 @@
  * - 같은 id 엣지는 evidence를 합친다.
  * - 병합 뒤 교차 판정을 고정 순서로 실행한다.
  *   8a: MCP 지문 병합 → skill 중복 경고 → 지침 복사본 비교.
- *   8b: Orca 관계 정리 → 프로젝트 겹침(overlay) → ToolNode.counts 재계산.
+ *   8b: 기본 skill 탐색 경로(readsFrom) → Orca 관계 정리 → 프로젝트 겹침
+ *   (overlay) → ToolNode.counts 재계산.
  *   각 모듈은 state를 직접 갱신한다. 지침 복사본 비교는 본문 재읽기
  *   (SafeFs, 비동기)가 필요해 이 판정만 await한다.
  * - from/to가 노드 사전에 없는 엣지는 제거한다.
@@ -23,6 +24,7 @@ import { createEmitter } from '../core/emitter';
 import { recountToolCounts } from './counts';
 import { resolveInstructionCopies } from './instructions';
 import { mergeMcpDecls } from './mcp';
+import { linkNativeSkillRoots } from './native-roots';
 import { applyProjectOverlay, type ScopedOutput } from './overlay';
 import { cleanupOrcaRelations } from './orca';
 import { warnSkillDuplicates } from './skills';
@@ -55,6 +57,8 @@ export async function link(outputs: ScopedOutput[], ctx: ScanContext): Promise<A
   mergeMcpDecls(state, ctx);
   warnSkillDuplicates(state, ctx);
   await resolveInstructionCopies(state, ctx);
+  // readsFrom은 끝점 없는 엣지 정리(③)보다 먼저 만든다.
+  await linkNativeSkillRoots(state, ctx);
   cleanupOrcaRelations(state);
   applyProjectOverlay(state, outputs, ctx);
   recountToolCounts(state);

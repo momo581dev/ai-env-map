@@ -27,7 +27,7 @@ TypeScript npm workspaces 모노레포(Node `>=22.12`). 현재는 설계 단계�
 ### 정규화 모델
 
 - 노드: `Tool`, `Orchestrator`, `SharedStore`, `Subagent`, `Skill`, `McpServer`, `Plugin`, `HookGroup`, `Instruction`, `ModelProvider`.
-- 관계: `contains`, `providedBy`, `linksTo`, `references`, `copiedFrom`, `hookedBy`, `invokes`.
+- 관계: `contains`, `providedBy`, `linksTo`, `references`, `copiedFrom`, `hookedBy`, `invokes`, `readsFrom`.
 - 노드 ID는 design.md 4절 규칙(`tool:`, `skill:<realPath>` 등)을 따른다. 드래그 위치 저장 키다.
 
 ### 지원 범위
@@ -79,4 +79,5 @@ npx vitest run <파일>                                     # 예정: 단일 테
 - 플러그인 노드 ID는 `plugin:<tool>:<installScope>:<pluginKey>`다. `installScope`(user/local/project)가 없으면 `-`이며, 같은 키의 user·local 항목은 합치지 않고 각각 노드로 둔다.
 - 프로젝트 보기에서는 프로젝트 settings(`settings.json` → `settings.local.json`)의 `enabledPlugins` 값이 전역 settings 값을 덮어쓰며, user 범위 플러그인에도 적용된다.
 - Orca는 설정 파일이 없어 흔적으로 추론하며 세 단계로 나눈다: 확정(실선, 도구 설정이 hook/plugin을 실제 참조) / 가능(점선, hook 스크립트만 존재) / 호출 추정(점선, 본문 패턴, 근거 파일·줄 번호 표시).
-- 카드 간 선은 `linksTo`/`references`/`copiedFrom`/`hookedBy`/`invokes`만 그린다. 도구 단위로 묶고 개수 라벨을 붙인다.
+- 카드 간 선은 `linksTo`/`references`/`copiedFrom`/`hookedBy`/`invokes`/`readsFrom`만 그린다. 도구 단위로 묶고 개수 라벨을 붙인다.
+- 기본 탐색(`readsFrom`)은 `packages/scanner/src/core/native-skill-roots.ts` 레지스트리 경로만 쓴다. 출발 도구가 installed이고 대상(공유 저장소 노드, 또는 installed 도구의 디렉터리)이 있을 때만 엣지를 만든다. 등급은 끌 방법이 문서상 없으면 확정, 환경변수 등으로 끌 수 있으면 가능이다. 기본 탐색으로 읽는 skill은 도구의 skill 개수에 넣지 않는다. 상세는 design.md 3절.

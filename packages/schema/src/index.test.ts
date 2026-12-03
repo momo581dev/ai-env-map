@@ -71,8 +71,8 @@ describe('종류 상수 배열', () => {
     expect(new Set(NODE_KINDS).size).toBe(NODE_KINDS.length);
   });
 
-  it('EDGE_KINDS는 7종이고 중복이 없다', () => {
-    expect(EDGE_KINDS).toHaveLength(7);
+  it('EDGE_KINDS는 8종이고 중복이 없다', () => {
+    expect(EDGE_KINDS).toHaveLength(8);
     expect(new Set(EDGE_KINDS).size).toBe(EDGE_KINDS.length);
   });
 
@@ -107,6 +107,7 @@ describe('종류 상수 배열', () => {
       'copiedFrom',
       'hookedBy',
       'invokes',
+      'readsFrom',
     ] = EDGE_KINDS;
     const warningUnion: readonly [
       'broken-symlink',

@@ -62,8 +62,22 @@ dev 서버는 Vite 미들웨어 또는 작은 엔드포인트로 scanner를 호�
 
 ### Tier 1 (전체 어댑터)
 - **Claude Code**: `~/.claude/`의 settings.json, agents, skills, plugins(규칙은 5절). `~/.claude.json`의 mcpServers와 projects.*.mcpServers.
-- **opencode**: `~/.config/opencode/opencode.jsonc`. JSONC 파서(jsonc-parser)가 필요하다. mcp, instructions, provider, skills 링크, plugins를 읽는다.
-- **Codex CLI**: `~/.codex/config.toml`(TOML)의 mcp_servers, plugins, features. `agents/**/*.toml`(카테고리 폴더), `skills/`와 숨김 `.system/`, AGENTS.md. `~/.codex/hooks.json`은 hook 규칙(5절)을 그대로 적용해 포함한다.
+- **opencode**: `~/.config/opencode/opencode.jsonc`. JSONC 파서(jsonc-parser)가 필요하다. mcp, instructions, provider, skills 링크, plugins를 읽는다. 기본 탐색 경로: `~/.agents/skills`(공유 저장소), `~/.claude/skills`(Claude Code 카드). 아래 "기본 탐색 경로" 참고.
+- **Codex CLI**: `~/.codex/config.toml`(TOML)의 mcp_servers, plugins, features. `agents/**/*.toml`(카테고리 폴더), `skills/`와 숨김 `.system/`, AGENTS.md. `~/.codex/hooks.json`은 hook 규칙(5절)을 그대로 적용해 포함한다. 기본 탐색 경로: `~/.agents/skills`(공유 저장소). 아래 "기본 탐색 경로" 참고.
+
+### 기본 탐색 경로
+도구가 설정과 무관하게 기본 동작으로 직접 읽는 skill 디렉터리다. symlink가 없어도 생기므로 `linksTo`가 아니라 `readsFrom` 관계로 그린다. 레지스트리는 `packages/scanner/src/core/native-skill-roots.ts`다.
+
+| 도구 | 경로 | 대상 카드 | 등급 | 근거 |
+|---|---|---|---|---|
+| opencode | `~/.agents/skills` | 공유 저장소 (`store:`) | 확정 | opencode Agent Skills 문서(확인 시점 2026-12) |
+| opencode | `~/.claude/skills` | Claude Code (`tool:claude-code`) | 가능 | opencode Agent Skills 문서(확인 시점 2026-12). `OPENCODE_DISABLE_CLAUDE_CODE_SKILLS`로 끌 수 있음 |
+| Codex CLI | `~/.agents/skills` | 공유 저장소 (`store:`) | 확정 | Codex Agent Skills 문서, USER scope(확인 시점 2026-12) |
+
+- 생성 조건: 출발 도구가 installed이고 경로가 존재할 때 만든다. 대상이 공유 저장소면 `~/.agents/skills` 저장소 노드가 있어야 한다(디렉터리가 있을 때만 만들어진다). 대상이 도구면 그 도구가 installed이고 경로가 디렉터리(symlink면 실체)여야 한다.
+- 프로젝트 레벨 경로는 지원하지 않는다. 후속 확인은 8절에 남긴다.
+- 등급 기준: 문서상 끌 방법이 없으면 확정, 환경변수 등으로 끌 수 있으면 가능이다.
+- 결정 이유: `linksTo`는 symlink 공유를 뜻하므로 별도 종류로 분리했다. `readsFrom`은 개수 라벨에서 빼기 쉽다.
 
 ### 오케스트레이터: Orca
 설정 파일이 없어 흔적으로 추론한다.
@@ -127,13 +141,14 @@ Orca 앱 데이터(IndexedDB)는 읽지 않는다.
 |---|---|
 | `contains` | 카드 안의 블록 |
 | `providedBy` | 플러그인이 제공하는 skill/MCP |
-| `linksTo` | symlink 공유 |
+| `linksTo` | symlink 공유. Tier 3 도구 → 공유 저장소 링크를 포함한다(3절). |
 | `references` | 지침의 import/참조 |
 | `copiedFrom` | 복사본(정규화 후 해시·포함 비교, 5절) |
 | `hookedBy` | 오케스트레이터 hook |
 | `invokes` | 정의 본문의 호출문 |
+| `readsFrom` | 도구가 기본 탐색 경로로 직접 읽는 skill 디렉터리. symlink 없이 생길 수 있다. 대상은 공유 저장소 또는 다른 도구 카드다(3절 "기본 탐색 경로"). |
 
-카드 간 선으로 그리는 관계는 `linksTo`, `references`, `copiedFrom`, `hookedBy`, `invokes`뿐이다. `contains`와 `providedBy`는 카드 안 구조로만 표현한다.
+카드 간 선으로 그리는 관계는 `linksTo`, `references`, `copiedFrom`, `hookedBy`, `invokes`, `readsFrom`뿐이다. `contains`와 `providedBy`는 카드 안 구조로만 표현한다.
 
 ## 5. 판정 규칙
 
@@ -157,6 +172,7 @@ Orca 앱 데이터(IndexedDB)는 읽지 않는다.
 - `realpath`로 중복을 제거한다.
 - 같은 이름이지만 실체가 다르면 모두 표시하고 "중복" 경고를 붙인다.
 - 실제 우선순위(어느 쪽이 이기는지)는 도구별 규칙을 확인하지 못했으므로 v1에서는 계산하지 않는다.
+- 기본 탐색 경로(3절)로 읽는 skill은 도구의 skill 목록과 개수에 넣지 않는다. 중복 판정은 바뀌지 않는다.
 
 ### 지침 복사본
 - 비교 전에 정규화한다: 줄바꿈을 통일하고, 앞뒤 공백을 제거하고, 연속 빈 줄을 축약한다.
@@ -257,13 +273,16 @@ Orca 앱 데이터(IndexedDB)는 읽지 않는다.
 ### 엣지
 - 도구 단위로 묶은 엣지 하나에 개수 라벨을 붙인다.
 - 항목별 상세는 상세 패널에서 본다. 이유: 항목별 handle은 구현·레이아웃 비용이 크다.
+- 선 라벨 규칙: 도구 쌍마다 선 하나에 개수 라벨을 붙인다. 개수는 `readsFrom`을 뺀 실선 개수다. `readsFrom`만 있으면 라벨은 "기본 탐색", 둘 다 있으면 "N개 · 기본 탐색"이다. 선의 실선·점선은 쌍 안에서 가장 높은 신뢰도로 정한다.
 
 ### 상세 패널
 이름, 설명, 출처 배지, 경로(`~`), 링크 원본, 이 항목을 쓰는 다른 도구, 추정 근거.
+"기본 탐색 경로" 섹션은 이 노드와 연결된 `readsFrom` 행만 보여준다. 읽는 경로와 대상 카드, 확정·가능 등급, 탐색 경로를 표시하고, 행이 없으면 섹션을 숨긴다.
 
 ### 검색과 토글
 - 검색: 일치 항목을 강조하고 해당 카드를 자동으로 펼친다.
 - 토글: 노드 타입, 관계(확정만 / 추정 포함), 공유 항목만, 경고만.
+- 도구 필터(`tools`)로 거를 때는 필터를 통과한 도구 카드가 `readsFrom`으로 읽는 대상 카드(공유 저장소 또는 다른 도구)도 함께 남긴다. 대상 카드가 빠지면 선이 끊기기 때문이다. 종류·이름·경고 필터에는 이 확장을 적용하지 않는다.
 
 ### 경고 5종
 1. 끊어진 symlink
@@ -303,3 +322,9 @@ Orca 앱 데이터(IndexedDB)는 읽지 않는다.
 - I10. Codex와 Orca의 실제 연결 위치(현재 추정).
 - I11. `CLAUDE_CONFIG_DIR`은 미지원이며 README에 명시한다.
 - I12. `~/.agents/.orca-skill-digests`를 "가능(possible)" 근거로 쓸지.
+- I13. 프로젝트 레벨 기본 탐색 경로: opencode의 git worktree 상위 탐색, Codex의 `$CWD/.agents/skills`·`$CWD/../.agents/skills`·`$REPO_ROOT/.agents/skills`. v1은 홈 기준 경로만 다룬다(3절).
+- I14. Codex `~/.codex/skills`가 현재 공식 문서에 없다. 스캔을 유지할지 결정한다.
+- I15. `OPENCODE_DISABLE_CLAUDE_CODE_SKILLS`, opencode `permission.skill`, Codex `[[skills.config]]`를 반영하지 않는다. 반영하면 `readsFrom`의 등급과 생성 조건이 바뀐다.
+- I16. Claude가 `~/.agents/skills`를 읽는지 확인하지 못했다.
+- I17. symlink(`linksTo`)와 기본 탐색(`readsFrom`)이 같은 디렉터리를 가리킬 때 Codex에서 같은 skill이 두 번 보일 수 있다. 경고로 만들지 결정이 필요하다.
+- I18. 문서 기준 도구 버전(opencode 1.18.x, codex-cli 0.172.x)을 재확인한다. 이 버전 값은 저장소 코드에 없고 작성 시 지정된 값이다.

@@ -17,6 +17,7 @@ export * from './core/mcp';
 export * from './core/hooks';
 export * from './core/instructions';
 export * from './core/skills';
+export * from './core/native-skill-roots';
 export * from './core/errors';
 export * from './core/merge';
 export * from './core/final-guard';

@@ -8,9 +8,11 @@
  * - 경로 옆 "파일 열기"(open -t)·"Finder에서 보기"(open -R) 버튼은
  *   POST /api/open으로 열린다(허용 경로 판정은 서버 몫, PathRow 공용).
  */
-import type { AnyNode, Occurrence, Warning } from '@ai-env/schema';
+import type { AnyNode, Edge, Occurrence, Warning } from '@ai-env/schema';
 import { KIND_LABELS, ORIGIN_LABELS, WARNING_KIND_LABELS, toolLabel } from './labels';
 import { PathRow } from './PathRow';
+import { nativeReadsOf } from './nativeReads';
+import { NativeReadsSection } from './NativeReadsSection';
 
 function OccurrenceRow({ o }: { o: Occurrence }) {
   return (
@@ -77,7 +79,7 @@ function extraRows(n: AnyNode): [string, string][] {
   return rows;
 }
 
-export function DetailPanel({ node, warnings, onClose }: { node: AnyNode | null; warnings: Warning[]; onClose: () => void }) {
+export function DetailPanel({ node, warnings, nodes, edges, onClose }: { node: AnyNode | null; nodes: AnyNode[]; edges: Edge[]; warnings: Warning[]; onClose: () => void }) {
   if (node === null) {
     return (
       <aside className="detail"><p className="muted">카드나 블록을 클릭하면 상세가 표시됩니다.</p></aside>
@@ -114,6 +116,7 @@ export function DetailPanel({ node, warnings, onClose }: { node: AnyNode | null;
       ) : (
         node.occurrences.map((o, i) => <OccurrenceRow key={i} o={o} />)
       )}
+      <NativeReadsSection rows={nativeReadsOf({ nodes, edges }, node.id)} />
       <h3>연결된 경고 ({linked.length}개)</h3>
       {linked.length === 0 ? (
         <p className="muted">없음</p>

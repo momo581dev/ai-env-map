@@ -141,7 +141,7 @@ export function App() {
             <Board result={filtered} selectedNodeId={selectedId} onSelect={setSelectedId} groupTier3Links={groupTier3Links} />
             {bundle !== null
               ? <Tier3BundleDetail bundle={bundle} onClose={() => setSelectedId(null)} />
-              : <DetailPanel node={selectedNode} warnings={result.warnings} onClose={() => setSelectedId(null)} />}
+              : <DetailPanel node={selectedNode} nodes={result.nodes} edges={result.edges} warnings={result.warnings} onClose={() => setSelectedId(null)} />}
           </div>
         </>
       )}

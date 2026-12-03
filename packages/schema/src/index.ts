@@ -312,13 +312,15 @@ export const EDGE_KINDS = [
   'copiedFrom',
   'hookedBy',
   'invokes',
+  'readsFrom',
 ] as const;
 
 /**
  * 관계 종류(design.md 4절). 방향 규약:
  * - `contains`: Tool|SharedStore|Plugin|Subagent → 항목
  * - `providedBy`: 항목 → Plugin
- * - `linksTo`: Tool → Skill/Instruction (symlink 공유)
+ * - `linksTo`: Tool → Skill/Instruction/SharedStore (symlink 공유)
+ * - `readsFrom`: Tool → SharedStore|Tool (도구가 기본 탐색 경로로 직접 읽는 skill 디렉터리의 소유 카드. detail.searchPath = 탐색 경로 DisplayPath)
  * - `references`: Instruction → Instruction 또는 Tool → Instruction
  * - `copiedFrom`: 복사본 → 원본
  * - `hookedBy`: Tool|HookGroup → Orchestrator

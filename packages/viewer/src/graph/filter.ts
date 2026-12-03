@@ -5,6 +5,10 @@
  * - kinds: 노드 종류 제한. 빈 배열이면 제한 없음.
  * - tools: 도구 제한(노드를 소유한 도구 기준). 빈 배열이면 제한 없음.
  * - warningsOnly: 경고가 있는 노드만.
+ * - tools 필터가 있을 때만 읽기 범위를 넓힌다: kind가 'readsFrom'이고 from이
+ *   keep에 남은 tool 노드인 엣지의 to(대상 저장소·도구 카드)를 keep에 추가해
+ *   기본 탐색 대상 카드가 사라져 선이 끊기지 않게 한다. query·kinds·
+ *   warningsOnly만 있을 때는 넓히지 않는다.
  * 블록이 남으면 소유 그룹 카드도 함께 남기고, 남은 노드끼리의 엣지만 유지한다.
  * 경고는 남은 노드가 언급되면 유지한다. errors와 stats는 전체 기준으로 둔다.
  */
@@ -81,6 +85,15 @@ export function filterScanResult(result: ScanResult, filter: NodeFilter): ScanRe
     if (!GROUP_KINDS.includes(n.kind)) {
       const owner = ownerOf.get(n.id);
       if (owner !== undefined) keep.add(owner);
+    }
+  }
+  // tools 필터 기준이면 기본 탐색(readsFrom) 대상 카드까지 함께 남긴다.
+  if (filter.tools !== undefined && filter.tools.length > 0) {
+    const kindOf = new Map(result.nodes.map((n) => [n.id, n.kind] as const));
+    for (const e of result.edges) {
+      if (e.kind !== 'readsFrom' || kindOf.get(e.from) !== 'tool') continue;
+      if (!keep.has(e.from)) continue;
+      keep.add(e.to);
     }
   }
   const nodes = result.nodes.filter((n) => keep.has(n.id));

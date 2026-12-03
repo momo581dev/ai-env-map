@@ -102,6 +102,26 @@ describe('filterScanResult', () => {
   });
 });
 
+describe('filterScanResult readsFrom(기본 탐색) 확장', () => {
+  const store = 'store:~/.agents/skills';
+  const nativeFixture = scan({
+    nodes: [tool('tool:codex', 'Codex CLI', { toolId: 'codex' }), tool('tool:opencode', 'opencode', { toolId: 'opencode' }), baseNode(store, 'shared-store', store)],
+    edges: [edge('readsFrom', 'tool:codex', store), edge('readsFrom', 'tool:opencode', store)],
+  });
+
+  it('tools 필터는 readsFrom 대상(저장소 노드)과 엣지를 함께 남긴다', () => {
+    const out = filterScanResult(nativeFixture, { tools: ['codex'] });
+    expect(out.nodes.map((n) => n.id)).toEqual(['tool:codex', store]);
+    expect(out.edges.map((e) => e.id)).toEqual([edgeId('readsFrom', 'tool:codex', store)]);
+  });
+
+  it('query만 쓰면 readsFrom 대상을 추가로 남기지 않는다', () => {
+    const out = filterScanResult(nativeFixture, { query: 'codex' });
+    expect(out.nodes.map((n) => n.id)).toEqual(['tool:codex']);
+    expect(out.edges).toHaveLength(0);
+  });
+});
+
 describe('toolsOf·toolChoices·groupOwnerOf', () => {
   it('toolsOf는 노드 종류별 소유 도구를 돌려준다', () => {
     const nodes = fixture.nodes;
