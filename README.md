@@ -103,7 +103,7 @@ npm run export -- --project ~/code/my-app --out output/app.html # 프로젝트 �
 
 ## 알아둘 점
 
-- `output/`은 `.gitignore` 대상이다. 스캔 결과에는 경로와 도구 목록이 들어가므로 개인 환경 정보다. 결과 JSON을 공유하거나 커밋하지 않는다.
+- `output/`은 `.gitignore` 대상이다. 스캔 결과에는 경로와 도구 목록이 들어가므로 개인 환경 정보다. 결과 JSON이나 내보낸 HTML을 공유하거나 커밋하지 않는다.
 - 스캐너(`packages/scanner`) 코드를 고친 뒤에는 `npm run dev`를 재시작해야 반영된다. 서버는 최초 스캔 때 scanner를 한 번 로드해 캐시하므로, Vite의 HMR이나 새로고침으로는 반영되지 않는다.
 - 갱신은 수동이다. 파일 변경을 감시하지 않으므로 새로고침하거나 "다시 스캔"을 누른다.
 - `CLAUDE_CONFIG_DIR` 환경 변수는 지원하지 않는다. 기본 경로만 읽는다.
@@ -123,3 +123,7 @@ npm run export -- --project ~/code/my-app --out output/app.html # 프로젝트 �
 설계와 결정 이유의 단일 기준은 `docs/design.md`다. 구현 전에 먼저 읽는다.
 
 테스트는 `fixtures/<도구>/`의 가짜 홈만 사용하며 실제 홈을 읽지 않는다. 픽스처에는 가짜 키 이름만 넣는다. 새 픽스처를 만들 때도 실제 값처럼 보이는 비밀값을 넣지 않는다.
+
+## 라이선스
+
+[MIT](LICENSE)
