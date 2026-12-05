@@ -16,12 +16,22 @@ import { Tier3BundleDetail } from './graph/Tier3BundleDetail';
 import { filterScanResult, toolChoices, type NodeFilter } from './graph/filter';
 import { findTier3Bundle } from './graph/tier3Bundle';
 import { loadGroupTier3Links, saveGroupTier3Links } from './graph/bundleToggle';
+import { readStaticScanResult } from './staticData';
 
 type Status = 'loading' | 'ready' | 'error';
 
+function formatScannedAt(iso: string): string {
+  const date = new Date(iso);
+  if (Number.isNaN(date.getTime())) return iso;
+  return date.toLocaleString('ko-KR');
+}
+
 export function App() {
-  const [status, setStatus] = useState<Status>('loading');
-  const [result, setResult] = useState<ScanResult | null>(null);
+  const staticResult = useMemo(() => readStaticScanResult(), []);
+  const isStatic = staticResult !== null;
+
+  const [status, setStatus] = useState<Status>(isStatic ? 'ready' : 'loading');
+  const [result, setResult] = useState<ScanResult | null>(staticResult);
   const [errorMsg, setErrorMsg] = useState('');
   const [filter, setFilter] = useState<NodeFilter>({});
   const [selectedId, setSelectedId] = useState<string | null>(null);
@@ -74,9 +84,10 @@ export function App() {
   }, []);
 
   useEffect(() => {
+    if (isStatic) return;
     void load();
     return () => abortRef.current?.abort();
-  }, [load]);
+  }, [isStatic, load]);
 
   const currentProject = result?.scope.kind === 'project' ? result.scope.path : undefined;
   const filtered = useMemo(() => (result === null ? null : filterScanResult(result, filter)), [result, filter]);
@@ -104,15 +115,23 @@ export function App() {
       <header className="app-header">
         <h1>ai-env-map</h1>
         {currentProject !== undefined && <span className="scope-label">프로젝트: {currentProject}</span>}
-        <button
-          type="button"
-          onClick={() => void load(appliedProject)}
-          disabled={status === 'loading'}
-        >
-          다시 스캔
-        </button>
+        {isStatic ? (
+          <span className="snapshot-meta" title={staticResult.generatedAt}>
+            정적 스냅샷 · {formatScannedAt(staticResult.generatedAt)}
+          </span>
+        ) : (
+          <button
+            type="button"
+            onClick={() => void load(appliedProject)}
+            disabled={status === 'loading'}
+          >
+            다시 스캔
+          </button>
+        )}
       </header>
-      <ProjectBar onApply={(p) => void load(p)} currentProject={currentProject} appliedProject={appliedProject} />
+      {!isStatic && (
+        <ProjectBar onApply={(p) => void load(p)} currentProject={currentProject} appliedProject={appliedProject} />
+      )}
       {status === 'loading' && <p className="state">스캔 중…</p>}
       {status === 'error' && <p className="state error">{errorMsg}</p>}
       {status === 'ready' && result !== null && filtered !== null && toolsStat !== undefined && (

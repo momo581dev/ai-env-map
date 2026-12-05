@@ -7,9 +7,11 @@
  */
 import { useState } from 'react';
 import { openPath } from '../openClient';
+import { isStaticMode } from '../staticData';
 
 export function PathRow({ label, displayPath }: { label?: string; displayPath: string }) {
   const [error, setError] = useState<string | null>(null);
+  const staticMode = isStaticMode();
   const run = (reveal: boolean) => {
     void openPath(displayPath, reveal).then(setError);
   };
@@ -17,10 +19,12 @@ export function PathRow({ label, displayPath }: { label?: string; displayPath: s
     <div className="detail-row">
       {label !== undefined && <span className="detail-key">{label}</span>}
       <code className="mono">{displayPath}</code>
-      <span className="path-actions">
-        <button type="button" onClick={() => run(false)}>파일 열기</button>
-        <button type="button" onClick={() => run(true)}>Finder에서 보기</button>
-      </span>
+      {!staticMode && (
+        <span className="path-actions">
+          <button type="button" onClick={() => run(false)}>파일 열기</button>
+          <button type="button" onClick={() => run(true)}>Finder에서 보기</button>
+        </span>
+      )}
       {error !== null && <span className="detail-error">{error}</span>}
     </div>
   );

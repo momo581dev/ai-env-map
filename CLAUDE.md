@@ -47,14 +47,13 @@ TypeScript npm workspaces 모노레포(Node `>=22.12`).
 npm run dev                                              # viewer dev 서버 (127.0.0.1:5173, 실제 홈 스캔)
 npm run dev:fixture                                      # fixtures/combined 가짜 홈으로 띄움 (실제 홈 미접근)
 npm run scan -- --project <path> --out output/scan.json  # 스캔 결과를 JSON으로 출력 (--out 없으면 stdout)
+npm run export -- --out output/ai-env-map.html     # 현재 상태를 단일 정적 HTML 파일로 출력 (기본: output/ai-env-map.html, --project 지원)
 npm test                                                 # Vitest 전체 실행
 npx vitest run <파일>                                     # 단일 테스트 실행 (Vitest)
 npm run typecheck                                        # schema·scanner·viewer를 tsc --noEmit으로 검사
 ```
 
 스캐너(`packages/scanner`) 코드를 고친 뒤에는 `npm run dev`를 재시작해야 반영된다. 서버가 최초 스캔 때 scanner를 캐시하므로 HMR이나 새로고침으로는 반영되지 않는다.
-
-`npm run export`(정적 HTML)는 2차 범위다.
 
 ## 불변 규칙
 

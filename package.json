@@ -11,7 +11,8 @@
     "test": "vitest run",
     "dev": "npm run dev -w @ai-env/viewer",
     "dev:fixture": "npm run dev:fixture -w @ai-env/viewer",
-    "scan": "tsx packages/scanner/src/cli.ts"
+    "scan": "tsx packages/scanner/src/cli.ts",
+    "export": "tsx packages/viewer/scripts/export.ts"
   },
   "devDependencies": {
     "typescript": "~5.9.3",

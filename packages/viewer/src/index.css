@@ -28,6 +28,7 @@ body { margin: 0; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sa
 .app-header { display: flex; align-items: center; gap: 1rem; }
 .app h1 { font-size: 1.25rem; margin: 0; }
 .app-header button { margin-left: auto; }
+.snapshot-meta { margin-left: auto; font-size: 0.8rem; color: var(--muted); background: var(--badge-bg); padding: 0.25rem 0.6rem; border-radius: 999px; white-space: nowrap; }
 .scope-label { color: var(--muted); font-size: 0.85rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .muted { color: var(--muted); }
 .mono { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 0.85em; word-break: break-all; }

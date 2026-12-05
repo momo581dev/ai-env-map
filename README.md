@@ -27,6 +27,7 @@ npm run dev
 | `npm run dev` | viewer 개발 서버를 `127.0.0.1:5173`에 띄운다. 현재 사용자의 홈을 스캔한다. |
 | `npm run dev:fixture` | `fixtures/combined`의 가짜 홈을 `packages/viewer/.tmp/fixture-home`에 복사하고, 그 경로를 홈으로 삼아 띄운다. 실제 홈은 읽지 않는다. |
 | `npm run scan -- [옵션]` | CLI로 스캔해 JSON을 낸다. 옵션은 아래 표. |
+| `npm run export -- [옵션]` | 현재 스캔 결과와 뷰어를 하나의 독립 HTML 파일로 출력한다. 기본 경로는 `output/ai-env-map.html`. |
 | `npm test` | Vitest 전체 실행. 파일 하나만 돌리려면 `npx vitest run <파일>`. |
 | `npm run typecheck` | schema, scanner, viewer를 각각 `tsc --noEmit`으로 검사한다. |
 
@@ -40,7 +41,11 @@ npm run dev
 
 ```bash
 npm run scan -- --project ~/code/my-app --out output/scan.json
+npm run export                                                  # output/ai-env-map.html 생성
+npm run export -- --project ~/code/my-app --out output/app.html # 프로젝트 범위 포함 단일 HTML 생성
 ```
+
+`export`로 만든 HTML 파일은 서버 없이 브라우저에서 바로 열 수 있으며(정적 스냅샷 모드), 검색·필터·자동 배치·상세 패널이 동일하게 동작한다. 서버가 필요한 "다시 스캔", 프로젝트 전환, "파일 열기" 버튼은 숨겨진다.
 
 `~`는 셸이 펼친다. 알 수 없는 인자, 값 누락, 없는 프로젝트 경로는 종료 코드 2다. 어댑터 하나가 실패해도 종료 코드는 0이며, 실패 내용은 결과 JSON의 `errors`와 `warnings`에 들어간다. 예기치 못한 예외는 메시지 원문 없이 `스캔 실패: ...` 한 줄만 stderr에 내고 종료 코드 1이다.
 
@@ -105,7 +110,7 @@ npm run scan -- --project ~/code/my-app --out output/scan.json
 - Orca 관계는 추정이 섞인다. 확정되지 않은 관계는 점선으로 그린다. 지침 복사본 비교도 추정 쌍(Codex `AGENTS.md`, Gemini `GEMINI.md` ↔ `~/.ai/AGENTS.md`)을 기준으로 한다.
 - 같은 이름의 skill이 여럿이면 모두 보여주고 "중복" 경고만 붙인다. 실제 우선순위는 계산하지 않는다.
 - '기본 탐색' 관계는 공식 문서 기준이다. 도구 버전과 환경변수 설정은 확인하지 않는다. 프로젝트 레벨 탐색 경로는 지원하지 않는다.
-- 범위 밖: 여러 사람의 환경 수집, 설정을 쓰는 기능, 자동 감시(watch), Linux 지원(2차), 정적 HTML 내보내기(`npm run export`, 2차).
+- 범위 밖: 여러 사람의 환경 수집, 설정을 쓰는 기능, 자동 감시(watch), Linux 지원(2차).
 
 ## 개발
 
